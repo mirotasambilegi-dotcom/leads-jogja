@@ -11,6 +11,19 @@ File: `index.html` (halaman), `Code.gs` (Apps Script), `leads.csv` (data awal).
 
 Kalau Anda mengubah `Code.gs` nanti, deploy ulang: *Deploy → Manage deployments → Edit → New version*.
 
+## Kolom kontak
+Tiga kolom terpisah: `phone` (telepon panggilan), `wa_cs` (WhatsApp CS), dan `wa_pic` (WhatsApp PIC Penawaran). Kalau Sheet Anda dibuat dari CSV lama, tambahkan dua kolom `wa_cs` dan `wa_pic` di baris judul (urutan bebas, nama harus persis), atau impor ulang `leads.csv` yang baru.
+
+## Kolom grup
+Kolom `group` berisi nama grup atau manajemen (misalnya "Bloomery"). Lead dengan nama grup yang sama dianggap satu grup; kalau salah satunya berstatus Declined, lead lain di grup itu diberi peringatan. Tambahkan kolom `group` di baris judul Sheet (nama harus persis) atau impor ulang `leads.csv`.
+
+## Template pesan
+Template pesan (Izin, Izin 2, Pitch, dll.) bisa diedit dari halaman lewat tombol "✎ Edit template pesan". Hasil editan disimpan di tab `Templates` pada Sheet (dibuat otomatis, jangan diganti namanya). Kosongkan kolom `text` pada sebuah baris untuk kembali ke template bawaan. Perlu `Code.gs` versi terbaru (deploy versi baru).
+
+## Status
+Status baru "Not fit for now" untuk lead yang kurang sesuai saat ini. Pilihan status ada di halaman, jadi tidak ada yang perlu diubah di Sheet.
+
 ## Catatan
-- Yang bisa diubah dari halaman: status, telepon, Instagram, Facebook, email, dan catatan. Kolom lain hanya bisa diubah langsung di Sheet.
+- Dari halaman bisa mengubah status, telepon, Instagram, Facebook, email, dan catatan, serta menambah lead lewat tombol \"＋ Lead\" (baris baru langsung masuk ke Sheet). Kolom lain hanya bisa diubah langsung di Sheet.
+- Tombol \"＋ Lead\" butuh `Code.gs` versi terbaru: tempel ulang lalu deploy versi baru.
 - Kunci tertulis di `index.html`, jadi ini pengaman ringan, bukan keamanan kuat. Jangan taruh data rahasia.
