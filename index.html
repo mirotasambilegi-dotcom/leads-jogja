@@ -15,7 +15,7 @@ h1{font-size:21px;margin:0}.mut{color:var(--mut);font-size:12.5px}.grow{flex:1;m
 button,input,select,textarea{font:inherit;color:var(--tx)}
 input,select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;max-width:100%;box-sizing:border-box}
 :focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.s0{--c:#8a8a85}.s1{--c:#3b82f6}.s2{--c:#8b5cf6}.s3{--c:#f59e0b}.s4{--c:#14b8a6}.s5{--c:#6366f1}.s6{--c:#eab308}.s7{--c:#22c55e}.s8{--c:#ef4444}
+.s0{--c:#8a8a85}.s1{--c:#3b82f6}.s2{--c:#8b5cf6}.s3{--c:#f59e0b}.s4{--c:#14b8a6}.s5{--c:#6366f1}.s6{--c:#eab308}.s7{--c:#22c55e}.s8{--c:#ef4444}.s9{--c:#a8765a}#pc{max-width:132px;text-overflow:ellipsis}
 .prog{height:8px;background:var(--bd);border-radius:9px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--ac);transition:width .4s}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .chip{border:1px solid var(--bd);background:var(--card);border-radius:99px;padding:5px 11px;cursor:pointer;white-space:nowrap;font-size:12.5px;display:flex;gap:6px;align-items:center}
@@ -64,7 +64,7 @@ textarea{width:100%;resize:vertical}#mt{min-height:210px}
 <div id="prog"></div>
 <div class="bar" id="bar">
 <button class="fb" id="fb" aria-expanded="false" aria-controls="pnl"><span>☰ Filter</span><span class="nb" id="fbn" hidden></span><span class="mut" id="fbc"></span></button>
-<button class="b" id="pc" title="Ganti jenis pesan untuk tombol kontak">✉ Izin</button>
+<select class="b" id="pc" aria-label="Jenis pesan untuk tombol kontak"></select>
 <button class="b" id="ad" title="Tambah lead">＋ Lead</button>
 <button class="b" id="rf" hidden title="Muat ulang" aria-label="Muat ulang">↻</button>
 </div>
@@ -79,7 +79,7 @@ textarea{width:100%;resize:vertical}#mt{min-height:210px}
 <label>Urutkan<select id="so"><option value="s">Skor</option><option value="n">Nama</option><option value="r">Wilayah</option><option value="t">Status</option></select></label>
 </div>
 <div class="lb">Tampilan<div class="seg" id="vw"><button data-v="cards" class="on">Kartu</button><button data-v="board">Papan</button></div></div>
-<div class="lb">Pesan untuk tombol kontak<div class="seg" id="pit"><button data-p="0" class="on">Izin dulu</button><button data-p="1">Pitch 1</button><button data-p="2">Follow-up</button></div></div>
+<div class="lb">Pesan untuk tombol kontak<select id="pit"></select><button class="b" data-a="etpl" type="button">✎ Edit template pesan</button></div>
 <div class="lb">Tema<div class="seg" id="thm"><button data-t="auto">Otomatis</button><button data-t="light">Terang</button><button data-t="dark">Gelap</button></div></div>
 <label class="lb">Nama pengirim<input id="snd" size="9"></label>
 <div class="lb">Status<div class="chips" id="chips"></div></div>
@@ -90,38 +90,42 @@ textarea{width:100%;resize:vertical}#mt{min-height:210px}
 <div class="ov" id="ov" hidden><div class="pn" id="pn" role="dialog" aria-modal="true"></div></div>
 <div id="tt" hidden></div>
 <script>
-const ST=["Not contacted","Contacted","In consideration","No response","Sample sent","Replied","Negotiating","Partner","Declined"];
+const ST=["Not contacted","Contacted","In consideration","No response","Sample sent","Replied","Negotiating","Partner","Declined","Not fit for now"];
 const RD={"Kota Yogyakarta":"kota","Sleman":"sleman","Bantul":"bantul","Kulon Progo":"kulonprogo","Gunungkidul":"gunungkidul"};
 const API="https://script.google.com/macros/s/AKfycbyasdkrmpLFSRSSnem4pHrPP2mV8AzqDPIJzVy4VyY2z3HZQXHZeKvBOntq_E-N8eBN/exec",KEY="masaiya1234";
 const COL={st:"status",p:"phone",wc:"wa_cs",wp:"wa_pic",g:"group",em:"email",ig:"instagram",fb:"facebook",nt:"note"};
 const DATA={on:null,fail:null,target:"Beri hasilnya sebagai baris CSV dengan kolom id,name,type,location,region,group,phone,wa_cs,wa_pic,management,score,status,note,instagram,facebook,email (status awal Not contacted) agar bisa ditempel ke Google Sheet.",
-init(on,fail){this.on=on;this.fail=fail;this.reload()},
+init(on,fail,onTpl){this.on=on;this.fail=fail;this.onTpl=onTpl;this.reload()},
 async reload(){if(!API)return this.fail("Isi API dan KEY di awal script (lihat README).");
 try{const r=await fetch(API+"?key="+encodeURIComponent(KEY)),j=await r.json();if(j.error||!j.leads)throw 0;const o={};
-j.leads.forEach(x=>{o[x.id]={n:x.name,t:x.type,l:x.location,r:x.region,p:String(x.phone||""),g:String(x.group||""),wc:String(x.wa_cs||""),wp:String(x.wa_pic||""),m:x.management,s:Number(x.score)||0,st:x.status||"Not contacted",nt:x.note||"",ig:x.instagram||"",fb:x.facebook||"",em:x.email||""}});this.on(o)}
+j.leads.forEach(x=>{o[x.id]={n:x.name,t:x.type,l:x.location,r:x.region,p:String(x.phone||""),g:String(x.group||""),wc:String(x.wa_cs||""),wp:String(x.wa_pic||""),m:x.management,s:Number(x.score)||0,st:x.status||"Not contacted",nt:x.note||"",ig:x.instagram||"",fb:x.facebook||"",em:x.email||""}});this.on(o);if(this.onTpl){const t={};(j.templates||[]).forEach(x=>{if(x.id&&(x.text||x.subject))t[x.id]={subj:String(x.subject||""),text:String(x.text||"")}});this.onTpl(t)}}
 catch(e){this.fail("Gagal memuat dari Google Sheets. Cek URL, kunci, dan izin deploy.")}},
 post(o){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},o))}).then(r=>r.json()).then(j=>{if(!j.ok)throw 0;return j})},
 save(id,l,p){if(!API)return Promise.reject();const patch={};for(const k in p)if(COL[k])patch[COL[k]]=p[k];return this.post({id,patch})},
+saveTpl(id,o){if(!API)return Promise.reject();return this.post({tpl:{id,subject:o.subj,text:o.text}})},
 add(l){if(!API)return Promise.reject();return this.post({add:{name:l.n,type:l.t,location:l.l,region:l.r,group:l.g,phone:l.p,wa_cs:l.wc,wa_pic:l.wp,management:l.m,score:l.s,status:l.st,note:l.nt,instagram:l.ig,facebook:l.fb,email:l.em}}).then(j=>j.id)}};
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let L={},loaded=false,P=null,ch="wc",pi=0,view="cards",err="",A=false,at="m";
-const PL=["Izin","Pitch 1","Follow-up"],REG=Object.keys(RD);
+let L={},loaded=false,P=null,ch="wc",pi=0,view="cards",err="",A=false,at="m",TE=false,tei=0,tpv={n:"Nama Usaha"};
+const REG=Object.keys(RD);
 const F={q:"",fs:"",fr:"",pr:"",ct:"",gp:"",so:"s"};
 const sender=()=>($("#snd").value.trim()||"Panji");
 const prio=s=>s>=8?["Tinggi","h"]:s>=7?["Sedang","m"]:["Rendah","l"];
 function waNum(p){let d=String(p||"").replace(/\D/g,"");if(d.startsWith("08"))d="62"+d.slice(1);return /^628\d{7,12}$/.test(d)?d:""}
 function prof(v,h){v=(v||"").trim();if(!v)return"";if(/^https:\/\//i.test(v))return v;if(/^[a-z][a-z0-9+.-]*:/i.test(v))return"";if(/^(www\.)?(instagram|facebook)\.com/i.test(v))return"https://"+v;return"https://"+h+"/"+v.replace(/^@/,"").replace(/^\/+/,"")}
-function body(l,i){const s=sender(),n=l.n;
-if(i===0)return"Selamat siang kak, saya "+s+" dari Es Krim Mirota. Ingin memberikan penawaran produk es krim ke "+n+", boleh? 🙏";
-if(i===1)return"Selamat siang kak, saya "+s+" dari Es Krim Mirota, produsen es krim hard di Yogyakarta.\n\nKami melayani kafe, resto, dan hotel sebagai suplier es krim untuk menu seperti affogato, es kopi float, milkshake, topping, dan dessert. Kemasan 700 ml dan 5 liter, rasa Vanila, Coklat, Strawberry, Tutty Fruity, Blueberry, Kelapa Muda, dan Durian.\n\nKeuntungan untuk "+n+":\n• Diskon mitra 10%\n• Gratis antar area Jogja, 2x sehari (pagi & sore), Senin–Sabtu\n• Kemasan 5 liter memberi biaya per porsi lebih hemat\n• Harga mengikuti bahan baku; perubahan kami upayakan hanya 1x setahun\n\nKami juga punya cup 100 ml siap jual (harga mitra Rp4.455, harga jual disarankan Rp4.950). Tinggal simpan di freezer, cocok dipajang dekat kasir atau jadi complimentary untuk tamu.\n\nMitra kami: Raminten, Manna Bakery, Lega Legi Kopi & Resto, Roemi, dan Canteen. Sampel tersedia selama stok masih ada. Katalog dan daftar harga lengkap bisa saya kirim di sini. 🍦";
-return"Halo kak, saya "+s+" dari Es Krim Mirota. Menindaklanjuti pesan sebelumnya, apakah penawaran es krim untuk "+n+" sudah sempat dilihat? Kami bisa antar sampel gratis (selama stok ada) agar rasa dan teksturnya bisa dicoba langsung. Kalau belum sesuai, tidak apa-apa, terima kasih. 🙏"}
-const SUBJ=[n=>"Izin mengirim penawaran es krim untuk "+n,n=>"Penawaran suplier es krim untuk "+n+" – sampel gratis",n=>"Tindak lanjut penawaran es krim untuk "+n];
-const mail=(l,i)=>"Yth. Bapak/Ibu pengelola "+l.n+",\n\n"+body(l,i).replace(/^(Selamat siang|Halo) kak, /,"Selamat siang, ")+"\n\nSalam hangat,\n"+sender()+"\nEs Krim Mirota";
+const TP0=[["izin", "Awal", "Izin", "Izin mengirim penawaran es krim untuk {nama}", "Selamat siang kak, saya {pengirim} dari Es Krim Mirota. Kami ingin memberikan penawaran produk es krim untuk {nama}, boleh kak? 🙏"], ["izin2", "Awal", "Izin 2", "Mohon izin menawarkan es krim untuk {nama}", "Selamat siang kak 🙏 Mohon maaf mengganggu, mungkin pesan kami sebelumnya terlewat atau belum sempat terbaca. Kami ingin menawarkan produk es krim untuk {nama}. Apakah boleh kami kirimkan penawarannya, kak? Kalau sedang sibuk tidak apa-apa, kabari saja waktu yang nyaman untuk kakak."], ["pic", "Awal", "Minta kontak PIC", "Mohon dikenalkan ke bagian pembelian {nama}", "Terima kasih kak 🙏 Boleh kami minta tolong dikenalkan ke bagian yang mengurus pembelian atau menu (pemilik, manajer, atau chef) di {nama}? Kami ingin menyampaikan penawaran es krim langsung kepada beliau. Mohon dibagikan nomor WhatsApp-nya, atau kami dihubungkan lewat kakak. Terima kasih banyak."], ["pitch", "Penawaran", "Pitch (penawaran)", "Penawaran suplier es krim untuk {nama}", "Terima kasih sudah mengizinkan, kak 🙏\n\nKami produsen es krim hard di Yogyakarta yang melayani kafe, resto, dan hotel. Untuk {nama}, ada dua cara kerja sama:\n\n1) Suplier es krim kemasan 700 ml dan 5 liter untuk menu affogato, es kopi float, milkshake, topping, dan dessert. Rasa: Vanila, Coklat, Strawberry, Tutty Fruity, Blueberry, Kelapa Muda, Durian.\n2) Cup 100 ml siap jual (harga mitra Rp4.455, harga jual disarankan Rp4.950). Tinggal simpan di freezer, cocok dipajang dekat kasir atau jadi complimentary untuk tamu.\n\nKetentuan mitra:\n• Diskon mitra 10%\n• Gratis antar area Jogja, 2x sehari (pagi & sore), Senin–Sabtu\n• Kemasan 5 liter memberi biaya per porsi lebih hemat\n• Harga mengikuti bahan baku; perubahan kami upayakan hanya 1x setahun\n\nMitra kami: Raminten, Manna Bakery, Lega Legi Kopi & Resto, Roemi, dan Canteen. Katalog dan daftar harga lengkap kami kirim di sini ya, kak 🍦"], ["pitch2", "Penawaran", "Pitch 2 (tindak lanjut)", "Tindak lanjut penawaran es krim untuk {nama}", "Selamat siang kak 🙏 Kami menindaklanjuti penawaran es krim untuk {nama} yang kami kirim sebelumnya. Apakah ada bagian yang kurang berkenan, misalnya rasa, kemasan, harga, atau cara pengirimannya? Dan apa yang menurut kakak paling cocok untuk {nama}? Masukan kakak sangat membantu kami menyesuaikan penawaran."], ["harga", "Penawaran", "Kirim harga", "Daftar harga mitra es krim untuk {nama}", "Berikut harga mitra kami, kak:\n• Cup 100 ml: Rp4.455 (harga jual disarankan Rp4.950)\n• Kemasan 700 ml: Rp26.100\n• Kemasan 5 liter: Rp135.000\n\nHarga sudah termasuk diskon mitra 10% dan gratis antar area Jogja. Kalau ada rasa atau kebutuhan volume tertentu, kabari saja ya kak 🍦"], ["tolak", "Respons", "Langsung menolak", "Terima kasih atas tanggapannya, {nama}", "Baik kak, terima kasih sudah memberi kabar 🙏 Boleh kami tahu apa yang membuat penawaran ini kurang cocok untuk {nama}? Siapa tahu ada kendala yang bisa kami bantu selesaikan dengan es krim, misalnya biaya per porsi, ide menu baru seperti affogato dan float, stok yang tidak menumpuk di freezer, atau pengiriman 2x sehari. Kalau memang belum cocok, tidak apa-apa kak."], ["harga_b", "Respons", "Keberatan harga", "Menyesuaikan penawaran es krim untuk {nama}", "Terima kasih masukannya kak 🙏 Untuk biaya per porsi, kemasan 5 liter lebih hemat (sekitar Rp2.700 per 100 ml), dan es krim bisa menaikkan nilai menu, misalnya kopi biasa menjadi affogato atau float dengan harga jual lebih tinggi. Kalau berkenan, kami bantu hitung margin untuk menu di {nama}."], ["supplier", "Respons", "Sudah punya supplier", "Es krim sebagai pilihan tambahan untuk {nama}", "Baik kak, terima kasih infonya 🙏 Kami tidak bermaksud menggantikan supplier yang sudah ada. Kakak bisa mencoba dulu sebagai pilihan tambahan, misalnya untuk rasa tertentu atau menu musiman, tanpa komitmen besar. Boleh kami kirimkan sampel untuk dibandingkan?"], ["sampel", "Sampel", "Sampel", "Sampel gratis es krim untuk {nama}", "Supaya kakak bisa menilai langsung rasa dan teksturnya, boleh kami kirimkan sampel es krim gratis (selama stok ada) ke {nama}? Kami bisa antar sesuai jadwal yang nyaman untuk kakak 🍦"], ["sampel2", "Sampel", "Sampel 2", "Terima kasih, {nama}", "Baik kak, terima kasih banyak sudah memberi kesempatan kepada kami untuk mengirimkan sampel 🙏 Mohon kabari alamat dan waktu yang paling nyaman untuk pengantaran, nanti kami sesuaikan."], ["jadwal", "Sampel", "Jadwal sampel", "Jadwal pengiriman sampel untuk {nama}", "Terima kasih kak 🙏 Kapan waktu yang nyaman untuk kami antar sampel ke {nama}? Kami mengirim 2x sehari (pagi dan sore), Senin sampai Sabtu."], ["feedback", "Sampel", "Feedback sampel", "Tanggapan sampel es krim untuk {nama}", "Selamat siang kak 🙏 Sampel es krim sudah sampai di {nama}. Bagaimana tanggapan kakak dan tim soal rasa dan teksturnya? Ada rasa yang menurut kakak paling cocok untuk menu di {nama}?"], ["fu1", "Follow up", "Follow up", "Tindak lanjut penawaran dan sampel untuk {nama}", "Selamat siang kak 🙏 Penawaran dan sampel dari kami sudah sampai di {nama}. Apakah ada pertanyaan yang mungkin terlewat, atau kakak membutuhkan waktu lebih lama untuk menimbangkan? Silakan kabari saja, kami siap membantu."], ["fu2", "Follow up", "Follow up 2", "Keputusan untuk {nama}", "Siang kak, apakah sudah ada keputusan mengenai kami, Es Krim Mirota? Kalau tidak cocok juga tidak masalah kak 🙏"], ["tutup", "Penutup", "Tidak cocok sekarang (tutup baik)", "Terima kasih, {nama}", "Baik kak, terima kasih atas waktunya 🙏 Kami simpan kontaknya, dan kapan pun {nama} membutuhkan es krim untuk menu baru atau musiman, kabari kami saja ya. Sukses selalu!"]];
+let TO={};
+const TPL=()=>TP0.map(t=>{const o=TO[t[0]]||{};return{id:t[0],g:t[1],label:t[2],subj:o.subj||t[3],text:o.text||t[4],edited:!!(o.text||o.subj)}});
+const tpl=i=>TPL()[i]||TPL()[0];
+const fill=(s,l)=>String(s).replace(/\{nama\}/g,l.n).replace(/\{pengirim\}/g,sender());
+const body=(l,i)=>fill(tpl(i).text,l);
+const subj=(l,i)=>fill(tpl(i).subj,l);
+const mail=(l,i)=>"Yth. Bapak/Ibu pengelola "+l.n+",\n\n"+body(l,i).replace(/\bkak\b/gi,"Bapak/Ibu")+"\n\nSalam hangat,\n"+sender()+"\nEs Krim Mirota";
+function selHtml(sel){if(sel==null)sel=pi;let h="",g="";TPL().forEach((t,i)=>{if(t.g!==g){if(g)h+="</optgroup>";h+='<optgroup label="'+t.g+'">';g=t.g}h+='<option value="'+i+'"'+(i===sel?" selected":"")+'>'+esc(t.label)+(t.edited?" ✎":"")+'</option>'});return h+"</optgroup>"}
 const mapUrl=l=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(l.n+" "+l.l+" Yogyakarta");
 function link(l,c,txt){if(c==="wc"||c==="wp"){const n=waNum(l[c]);return n?"https://wa.me/"+n+"?text="+encodeURIComponent(txt):""}
 if(c==="ig")return prof(l.ig,"instagram.com");if(c==="fb")return prof(l.fb,"facebook.com");
-return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((l.em||"").trim())?"mailto:"+l.em.trim()+"?subject="+encodeURIComponent(SUBJ[pi](l.n))+"&body="+encodeURIComponent(txt):""}
+return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((l.em||"").trim())?"mailto:"+l.em.trim()+"?subject="+encodeURIComponent(subj(l,pi))+"&body="+encodeURIComponent(txt):""}
 function toast(m,undo){const t=$("#tt");t.hidden=false;t.innerHTML="<span>"+esc(m)+"</span>"+(undo?'<button>Urungkan</button>':"");if(undo)t.lastChild.onclick=()=>{undo();t.hidden=true};clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,undo?5500:2400)}
 function sync(m){$("#sy").textContent=m}
 function save(id,p){const old=L[id];if(!old)return;L[id]=Object.assign({},old,p);render();sync("Menyimpan…");
@@ -160,18 +164,18 @@ $("#pn").innerHTML='<div class="ph"><button class="ib" data-a="prev"'+(ix<1?" di
 +'<div class="row s'+si+'"><select class="st" data-a="pst" aria-label="Status">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a></div>'+(l.g?kinHtml(l):"")
 +'<div class="f2">'+fld("g","Grup / manajemen","mis. nama grup atau pemilik")+fld("p","Telepon (panggilan)","+62 274 …")+fld("wc","WhatsApp CS","+62 8xx…")+fld("wp","WhatsApp PIC Penawaran","+62 8xx…")+fld("em","Email","nama@bisnis.com")+fld("ig","Instagram","@akun atau link")+fld("fb","Facebook","nama halaman atau link")+'</div>'
 +'<label class="lb">Catatan<textarea data-k="nt" rows="2">'+esc(l.nt||"")+'</textarea></label>'
-+'<div class="row"><div class="seg">'+["Izin dulu","Pitch 1","Follow-up"].map((t,i)=>'<button data-a="pit2" data-p="'+i+'"'+(i===pi?' class="on"':"")+'>'+t+'</button>').join("")+'</div><div class="seg">'+Object.keys(lab).map(c=>'<button data-a="tab" data-c="'+c+'"'+(c===ch?' class="on"':"")+'>'+lab[c]+'</button>').join("")+'</div></div>'
-+(ch==="em"?'<input id="sj" value="'+esc(SUBJ[pi](l.n))+'" aria-label="Subjek">':"")+'<textarea id="mt" aria-label="Pesan">'+esc(ch==="em"?mail(l,pi):body(l,pi))+'</textarea><div class="mut" id="cc"></div>'
-+'<div class="row"><button class="b" data-a="cp">Salin</button><button class="b p" data-a="go">Buka & kirim '+lab[ch]+' →</button></div>'+((ch==="ig"||ch==="fb")?'<div class="mut">Instagram dan Facebook tidak bisa diisi otomatis: pesan disalin, lalu tempel di DM.</div>':"");
++'<select id="ps" data-a="ps" aria-label="Jenis pesan">'+selHtml()+'</select><div class="row"><div class="seg">'+Object.keys(lab).map(c=>'<button data-a="tab" data-c="'+c+'"'+(c===ch?' class="on"':"")+'>'+lab[c]+'</button>').join("")+'</div></div>'
++(ch==="em"?'<input id="sj" value="'+esc(subj(l,pi))+'" aria-label="Subjek">':"")+'<textarea id="mt" aria-label="Pesan">'+esc(ch==="em"?mail(l,pi):body(l,pi))+'</textarea><div class="mut" id="cc"></div>'
++'<div class="row"><button class="b" data-a="cp">Salin</button><button class="b" data-a="etpl">✎ Edit template</button><button class="b p" data-a="go">Buka & kirim '+lab[ch]+' →</button></div>'+((ch==="ig"||ch==="fb")?'<div class="mut">Instagram dan Facebook tidak bisa diisi otomatis: pesan disalin, lalu tempel di DM.</div>':"");
 const m=$("#mt"),u=()=>$("#cc").textContent=m.value.length+" karakter";m.oninput=u;u()}
 function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+x.st+"</button>").join("")+"</div>":"")}
-function openPanel(id){tp(false);A=false;P=id;$("#ov").hidden=false;drawPanel()}
-function closePanel(){P=null;A=false;$("#ov").hidden=true}
+function openPanel(id){tp(false);A=false;TE=false;P=id;$("#ov").hidden=false;drawPanel()}
+function closePanel(){P=null;A=false;TE=false;$("#ov").hidden=true}
 function step(d){const ids=vis().map(x=>x.id),i=ids.indexOf(P)+d;if(ids[i])openPanel(ids[i])}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target.id==="ov")return closePanel();if(!t)return;const a=t.dataset.a,id=t.dataset.id;
 if(a==="open")openPanel(id);else if(a==="x")closePanel();else if(a==="prev")step(-1);else if(a==="next")step(1);
 else if(a==="fs"){F.fs=t.dataset.s;render()}else if(a==="clr"){Object.assign(F,{q:"",fs:"",fr:"",pr:"",ct:"",gp:""});["q","fr","pr","ct","gp"].forEach(k=>$("#"+k).value="");render()}
-else if(a==="pit2"){pi=+t.dataset.p;drawPanel();pitUI()}else if(a==="tab"){ch=t.dataset.c;drawPanel()}
+else if(a==="tab"){ch=t.dataset.c;drawPanel()}
 else if(a==="sent"){const l=L[id],c=t.dataset.ch;if(c==="ig"||c==="fb"){copy(body(l,pi));markSent(id,"Pesan disalin, tempel di DM. ")||toast("Pesan disalin, tempel di DM")}else markSent(id)}
 else if(a==="cp"){const m=$("#mt").value;copy(ch==="em"?$("#sj").value+"\n\n"+m:m).then(k=>{if(k)toast("Disalin");else{$("#mt").select();toast("Tekan Ctrl+C untuk menyalin")}})}
 else if(a==="go"){const l=L[P],txt=$("#mt").value,h=link(l,ch,txt);if(!h){toast("Isi kontak "+({wc:"WhatsApp CS",wp:"WhatsApp PIC",ig:"Instagram",fb:"Facebook",em:"email"})[ch]+" dulu");const k=({wc:"wc",wp:"wp",ig:"ig",fb:"fb",em:"em"})[ch],i=$('[data-k="'+k+'"]');if(i)i.focus();return}
@@ -181,12 +185,12 @@ document.addEventListener("dragstart",e=>{const m=e.target.closest(".mini");if(m
 document.addEventListener("dragover",e=>{const c=e.target.closest(".col");if(c){e.preventDefault();c.classList.add("over")}});
 document.addEventListener("dragleave",e=>{const c=e.target.closest(".col");if(c)c.classList.remove("over")});
 document.addEventListener("drop",e=>{const c=e.target.closest(".col");if(!c)return;e.preventDefault();c.classList.remove("over");const id=e.dataTransfer.getData("text/plain");if(L[id]&&L[id].st!==c.dataset.s)save(id,{st:c.dataset.s})});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(P||A))closePanel();else if(e.key==="Escape")tp(false);else if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();tp(true);$("#q").focus()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(P||A||TE))closePanel();else if(e.key==="Escape")tp(false);else if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();tp(true);$("#q").focus()}});
 $("#q").oninput=e=>{F.q=e.target.value;render()};
 [["fr","fr"],["pr","pr"],["ct","ct"],["gp","gp"],["so","so"]].forEach(([i,k])=>$("#"+i).onchange=e=>{F[k]=e.target.value;render()});
 $("#vw").onclick=e=>{const b=e.target.closest("button");if(b){view=b.dataset.v;[...$("#vw").children].forEach(x=>x.classList.toggle("on",x===b));render()}};
-function pitUI(){[...$("#pit").children].forEach(x=>x.classList.toggle("on",+x.dataset.p===pi));$("#pc").textContent="✉ "+PL[pi];render()}
-$("#pit").onclick=e=>{const b=e.target.closest("button");if(b){pi=+b.dataset.p;pitUI()}};
+function pitUI(){$("#pc").innerHTML=selHtml();$("#pit").innerHTML=selHtml();render()}
+
 $("#snd").onchange=()=>{try{localStorage.setItem("snd",$("#snd").value.trim())}catch(e){}render()};
 try{$("#snd").value=localStorage.getItem("snd")||"Panji"}catch(e){$("#snd").value="Panji"}
 $("#fr").insertAdjacentHTML("beforeend",Object.keys(RD).map(r=>"<option>"+r+"</option>").join(""));
@@ -195,8 +199,8 @@ if(DATA.reload){$("#rf").hidden=false;$("#rf").onclick=()=>{sync("Memuat…");DA
 
 function tp(o){$("#pnl").hidden=!o;$("#bk").hidden=!o;$("#fb").setAttribute("aria-expanded",String(!!o))}
 $("#fb").onclick=()=>tp($("#pnl").hidden);$("#bk").onclick=()=>tp(false);$("#done").onclick=()=>tp(false);
-$("#pc").onclick=()=>{pi=(pi+1)%3;pitUI();toast("Pesan kontak: "+PL[pi])};
-$("#ad").onclick=()=>{tp(false);P=null;A=true;at="m";$("#ov").hidden=false;drawAdd()};
+
+$("#ad").onclick=()=>{tp(false);P=null;TE=false;A=true;at="m";$("#ov").hidden=false;drawAdd()};
 const fl=(k,t,ph,ty)=>'<label>'+t+'<input data-f="'+k+'" placeholder="'+ph+'"'+(ty?' type="'+ty+'"':"")+'></label>';
 function drawAdd(){const tab=(t,l)=>'<button data-a="atab" data-t="'+t+'"'+(at===t?' class="on"':"")+'>'+l+'</button>';
 $("#pn").innerHTML='<div class="ph"><div class="grow"><b>Tambah lead</b></div><button class="ib" data-a="x" aria-label="Tutup">✕</button></div><div class="seg">'+tab("m","Isi manual")+tab("c","Minta Claude")+'</div>'+(at==="m"?
@@ -225,6 +229,30 @@ function setTheme(m){tm=TM.indexOf(m)>=0?m:"auto";const r=document.documentEleme
 $("#th").onclick=()=>{setTheme(TM[(TM.indexOf(tm)+1)%3]);toast("Tema: "+TN[tm])};
 $("#thm").onclick=e=>{const b=e.target.closest("button");if(b)setTheme(b.dataset.t)};
 setTheme(tm);
+
+function openTpl(i){const pv=(P&&L[P])||Object.values(L)[0]||{n:"Nama Usaha"};tp(false);P=null;A=false;TE=true;tpv=pv;$("#ov").hidden=false;drawTpl(i==null?pi:i)}
+function drawTpl(i){tei=i;const t=tpl(i);
+$("#pn").innerHTML='<div class="ph"><div class="grow"><b>Edit template pesan</b><div class="mut">Tulis {nama} untuk nama usaha dan {pengirim} untuk nama Anda.</div></div><button class="ib" data-a="x" aria-label="Tutup">✕</button></div>'
++'<select id="tsel" aria-label="Pilih template">'+selHtml(i)+'</select>'
++'<label class="lb">Subjek email<input id="tsj" value="'+esc(t.subj)+'"></label>'
++'<label class="lb">Isi pesan<textarea id="tmt" rows="12">'+esc(t.text)+'</textarea></label>'
++'<div class="row"><button class="b" data-a="tins" data-v="{nama}">+ {nama}</button><button class="b" data-a="tins" data-v="{pengirim}">+ {pengirim}</button></div>'
++'<div class="lb">Pratinjau (contoh: '+esc(tpv.n)+')<div class="msg" id="tpv" style="white-space:pre-wrap"></div></div>'
++'<div class="row"><button class="b p grow" data-a="tsave">Simpan</button><button class="b" data-a="treset"'+(t.edited?"":" disabled")+'>Atur ulang ke bawaan</button></div>';
+prev()}
+function prev(){$("#tpv").textContent=fill($("#tmt").value,tpv)}
+function saveTpl(reset){const d=TP0[tei],id=d[0];let o={subj:$("#tsj").value.trim(),text:$("#tmt").value};
+if(reset||(o.text.trim()===d[4]&&o.subj===d[3]))o={subj:"",text:""};else if(!o.text.trim())return toast("Isi pesan tidak boleh kosong");
+TO[id]=o;sync("Menyimpan…");DATA.saveTpl(id,o).then(()=>sync("Tersimpan ✓"),()=>{sync("Gagal menyimpan");toast("Gagal menyimpan template")});
+toast(reset?"Template dikembalikan ke bawaan":"Template disimpan");pitUI();drawTpl(tei)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a;
+if(a==="etpl")openTpl(pi);else if(a==="tsave")saveTpl(false);else if(a==="treset")saveTpl(true);
+else if(a==="tins"){const m=$("#tmt"),s=m.selectionStart||0,v=m.value;m.value=v.slice(0,s)+t.dataset.v+v.slice(m.selectionEnd||s);m.focus();m.selectionStart=m.selectionEnd=s+t.dataset.v.length;prev()}});
+document.addEventListener("input",e=>{if(e.target.id==="tmt")prev()});
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="tsel")drawTpl(+t.value);else if(t.dataset.a==="ps"){pi=+t.value;pitUI();drawPanel()}});
+$("#pit").onchange=e=>{pi=+e.target.value;pitUI()};
+$("#pc").onchange=e=>{pi=+e.target.value;pitUI();toast("Pesan kontak: "+tpl(pi).label)};
+$("#pc").innerHTML=selHtml();$("#pit").innerHTML=selHtml();
 render();
-DATA.init(o=>{L=o;loaded=true;err="";sync("Tersambung ✓");render()},m=>{err=m;sync("Terputus");render()});
+DATA.init(o=>{L=o;loaded=true;err="";sync("Tersambung ✓");render()},m=>{err=m;sync("Terputus");render()},t=>{TO=t||{};pitUI()});
 </script></body></html>
