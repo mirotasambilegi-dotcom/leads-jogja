@@ -393,6 +393,20 @@ select.st:focus{
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .acts .b{font-size:12px;padding:6px 10px}
 
+/* ===== TEMPLATE PICKER ===== */
+.tpl-picker{display:flex;align-items:center;gap:6px;margin-top:4px}
+.tpl-picker select{
+  flex:1;min-width:0;padding:7px 24px 7px 10px;font-size:12px;
+  border-radius:8px;border:1px solid var(--bd);background:var(--card);
+  color:var(--tx);font-weight:600;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%237A756E' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+  transition:border-color .15s,box-shadow .15s;
+}
+.tpl-picker select:hover{border-color:var(--bd2)}
+.tpl-picker select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 15%,transparent)}
+
 /* ===== BOARD ===== */
 .board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:10px}
 .col{
@@ -453,6 +467,16 @@ select.st:focus{
 .ib:disabled{opacity:.3;pointer-events:none}
 #mt{min-height:210px}
 .pn .row select.st{width:auto;flex:1;min-width:0}
+
+/* Chip TPL di dalam panel edit */
+.tpl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tpl-chip{
+  border:1px solid var(--bd);background:var(--bg);border-radius:8px;
+  padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer;
+  transition:all .15s;color:var(--mut);
+}
+.tpl-chip:hover{border-color:var(--ac);color:var(--tx)}
+.tpl-chip.on{background:var(--ac);color:var(--acf);border-color:var(--ac);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--ac) 50%,transparent)}
 
 /* ===== TOAST ===== */
 #tt{
@@ -554,6 +578,7 @@ add(l){if(!API)return Promise.reject();return this.post({add:{name:l.n,type:l.t,
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let L={},loaded=false,P=null,ch="wc",pi=0,view="cards",err="",A=false,at="m",TE=false,tei=0,tpv={n:"Nama Usaha"};
+let CARD_TPL={}; // Menyimpan pilihan template per kartu (berdasarkan ID lead)
 const REG=Object.keys(RD);
 const REG_COORD={"Kota Yogyakarta":{lat:-7.7956,lon:110.3695},"Sleman":{lat:-7.7167,lon:110.3556},"Bantul":{lat:-7.8886,lon:110.3289},"Kulon Progo":{lat:-7.8261,lon:110.1631},"Gunungkidul":{lat:-7.9667,lon:110.6}};
 const OSM_TYPES=[["amenity=cafe","Café / coffee shop",true],["amenity=restaurant","Restoran",true],["amenity=fast_food","Fast food",false],["amenity=bar","Bar",false],["amenity=pub","Pub",false],["amenity=ice_cream","Kedai es krim",false],["shop=bakery","Bakery / toko roti",true],["shop=confectionery","Toko kue",false],["shop=pastry","Pastry shop",false],["shop=coffee","Toko kopi",false],["tourism=hotel","Hotel",true],["tourism=guest_house","Guest house",false],["tourism=resort","Resort",false]];
@@ -591,16 +616,28 @@ const a=Object.keys(L).map(id=>Object.assign({id},L[id])).filter(l=>(noStatus||!
 const so={s:(a,b)=>b.s-a.s||a.n.localeCompare(b.n),n:(a,b)=>a.n.localeCompare(b.n),r:(a,b)=>a.r.localeCompare(b.r)||b.s-a.s,t:(a,b)=>ST.indexOf(a.st)-ST.indexOf(b.st)||b.s-a.s}[F.so];return a.sort(so)}
 const gk=x=>String(x||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function kin(l){const k=gk(l.g);return k?Object.keys(L).filter(i=>i!==l.id&&gk(L[i].g)===k).map(i=>Object.assign({id:i},L[i])):[]}
-function card(l){const bad=kin(l).filter(x=>x.st==="Declined");const si=Math.max(0,ST.indexOf(l.st)),pr=prio(l.s),w=waNum(l.wc),w2=waNum(l.wp),id=esc(l.id),tx=body(l,pi);
-const a=(c,h,t,x)=>h?'<a class="b '+(x||"")+'" href="'+esc(h)+'" target="_blank" rel="noopener" data-a="sent" data-ch="'+c+'" data-id="'+id+'">'+t+'</a>':'<span class="b dis" title="Belum diisi, buka ✎ untuk melengkapi">'+t+'</span>';
-return'<article class="card s'+si+'"><div class="top"><button class="nm" data-a="open" data-id="'+id+'">'+esc(l.n)+'</button><span class="pr '+pr[1]+'">'+pr[0]+' · '+esc(l.s)+'</span></div>'
-+'<div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+(l.g?' · 🏢 '+esc(l.g):"")+'</div>'
-+'<div class="tags">'+(bad.length?'<span class="tg r">⚠ Grup menolak: '+esc(bad[0].n)+'</span>':"")+(l.m==="Big management"?'<span class="tg r">Manajemen besar</span>':"")+(!(l.p||l.wc||l.wp)?'<span class="tg">Tanpa telepon</span>':!(w||w2)?'<span class="tg">Belum ada WhatsApp</span>':"")+(l.nt?'<span class="tg">'+esc(l.nt)+'</span>':"")+'</div>'
-+'<select class="st" data-a="st" data-id="'+id+'" aria-label="Status">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select>'
-+'<div class="acts"><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a>'
-+a("wc",link(l,"wc",tx),"WA CS",w?"p":"")+a("wp",link(l,"wp",tx),"WA PIC",w2?"p":"")+(l.p?'<a class="b" href="tel:'+esc(String(l.p).replace(/[^\d+]/g,""))+'">📞 Telepon</a>':'<span class="b dis">📞 Telepon</span>')
-+a("ig",link(l,"ig"),"Instagram")+a("fb",link(l,"fb"),"Facebook")+a("em",link(l,"em",mail(l,pi)),"Email")
-+'<button class="b" data-a="open" data-id="'+id+'" title="Pesan & kontak">✎</button></div></article>'}
+function card(l){
+  const bad=kin(l).filter(x=>x.st==="Declined");
+  const si=Math.max(0,ST.indexOf(l.st)),pr=prio(l.s),w=waNum(l.wc),w2=waNum(l.wp),id=esc(l.id);
+  
+  // Gunakan pilihan template khusus untuk kartu ini, atau default global
+  const tplIdx = CARD_TPL[l.id] !== undefined ? CARD_TPL[l.id] : pi;
+  const tx = body(l, tplIdx);
+  
+  const a=(c,h,t,x)=>h?'<a class="b '+(x||"")+'" href="'+esc(h)+'" target="_blank" rel="noopener" data-a="sent" data-ch="'+c+'" data-id="'+id+'">'+t+'</a>':'<span class="b dis" title="Belum diisi, buka ✎ untuk melengkapi">'+t+'</span>';
+  return'<article class="card s'+si+'"><div class="top"><button class="nm" data-a="open" data-id="'+id+'">'+esc(l.n)+'</button><span class="pr '+pr[1]+'">'+pr[0]+' · '+esc(l.s)+'</span></div>'
+  +'<div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+(l.g?' · 🏢 '+esc(l.g):"")+'</div>'
+  +'<div class="tags">'+(bad.length?'<span class="tg r">⚠ Grup menolak: '+esc(bad[0].n)+'</span>':"")+(l.m==="Big management"?'<span class="tg r">Manajemen besar</span>':"")+(!(l.p||l.wc||l.wp)?'<span class="tg">Tanpa telepon</span>':!(w||w2)?'<span class="tg">Belum ada WhatsApp</span>':"")+(l.nt?'<span class="tg">'+esc(l.nt)+'</span>':"")+'</div>'
+  +'<select class="st" data-a="st" data-id="'+id+'" aria-label="Status">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select>'
+  
+  // Template Picker Per-Kartu
+  +'<div class="tpl-picker"><span class="mut" style="font-size:11px;white-space:nowrap">✉️ Pesan:</span><select data-a="ctpl" data-id="'+id+'">'+selHtml(tplIdx)+'</select></div>'
+  
+  +'<div class="acts"><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a>'
+  +a("wc",link(l,"wc",tx),"WA CS",w?"p":"")+a("wp",link(l,"wp",tx),"WA PIC",w2?"p":"")+(l.p?'<a class="b" href="tel:'+esc(String(l.p).replace(/[^\d+]/g,""))+'">📞 Telepon</a>':'<span class="b dis">📞 Telepon</span>')
+  +a("ig",link(l,"ig"),"Instagram")+a("fb",link(l,"fb"),"Facebook")+a("em",link(l,"em",mail(l,tplIdx)),"Email")
+  +'<button class="b" data-a="open" data-id="'+id+'" title="Edit detail & kontak">✎</button></div></article>'
+}
 function render(){const all=Object.values(L),n=all.length,done=all.filter(l=>l.st!=="Not contacted").length,pt=all.filter(l=>l.st==="Partner").length;
 $("#prog").innerHTML=n?'<div class="prog" title="Sudah dihubungi"><i style="width:'+Math.round(done/n*100)+'%"></i></div><div class="mut">'+done+' dari '+n+' lead sudah dihubungi · '+pt+' mitra</div>':"";
 $("#chips").innerHTML=n?'<button class="chip'+(F.fs?"":" on")+'" data-a="fs" data-s="">Semua ('+n+')</button>'+ST.map((s,i)=>'<button class="chip s'+i+(F.fs===s?" on":"")+'" data-a="fs" data-s="'+s+'">'+s+' ('+all.filter(l=>l.st===s).length+')</button>').join(""):"";
@@ -611,21 +648,34 @@ if(!n){o.innerHTML='<div class="empty">Belum ada data lead.<br><span class="mut"
 if(!v.length){o.innerHTML='<div class="empty">Tidak ada lead yang cocok.<br><button class="b" data-a="clr" style="margin-top:14px">Hapus filter</button></div>';return}
 if(view==="cards"){o.innerHTML='<div class="grid">'+v.map(card).join("")+'</div>';return}
 o.innerHTML='<div class="mut" style="margin-bottom:8px">Seret kartu ke kolom status untuk mengubahnya.</div><div class="board">'+ST.map((s,i)=>{const c=v.filter(l=>l.st===s);return'<div class="col s'+i+'" data-s="'+s+'"><h3><span>'+s+'</span><span class="mut">'+c.length+'</span></h3>'+c.map(l=>'<div class="mini" draggable="true" data-id="'+esc(l.id)+'" data-a="open"><b>'+esc(l.n)+'</b><span class="mut">'+esc(l.l)+' · '+esc(l.s)+'</span></div>').join("")+'</div>'}).join("")+'</div>'}
-function drawPanel(){const l=L[P];if(!l)return closePanel();const ids=vis().map(x=>x.id),ix=ids.indexOf(P),si=Math.max(0,ST.indexOf(l.st));
-const fld=(k,t,ph)=>'<label>'+t+'<input data-k="'+k+'" value="'+esc(l[k]||"")+'" placeholder="'+ph+'"></label>';
-const lab={wc:"WA CS",wp:"WA PIC",ig:"Instagram",fb:"Facebook",em:"Email"};
-$("#pn").innerHTML='<div class="ph"><button class="ib" data-a="prev"'+(ix<1?" disabled":"")+' aria-label="Sebelumnya">←</button><div class="grow"><b>'+esc(l.n)+'</b><div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+' · skor '+esc(l.s)+'</div></div><button class="ib" data-a="next"'+(ix<0||ix>=ids.length-1?" disabled":"")+' aria-label="Berikutnya">→</button><button class="ib" data-a="x" aria-label="Tutup">✕</button></div>'
-+'<div class="row s'+si+'"><select class="st" data-a="pst" aria-label="Status" style="flex:1">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a></div>'+(l.g?kinHtml(l):"")
-+'<div class="f2">'+fld("g","Grup / manajemen","mis. nama grup atau pemilik")+fld("p","Telepon (panggilan)","+62 274 …")+fld("wc","WhatsApp CS","+62 8xx…")+fld("wp","WhatsApp PIC Penawaran","+62 8xx…")+fld("em","Email","nama@bisnis.com")+fld("ig","Instagram","@akun atau link")+fld("fb","Facebook","nama halaman atau link")+'</div>'
-+'<label class="lb">Catatan<textarea data-k="nt" rows="2">'+esc(l.nt||"")+'</textarea></label>'
-+'<select id="ps" data-a="ps" aria-label="Jenis pesan">'+selHtml()+'</select><div class="row"><div class="seg">'+Object.keys(lab).map(c=>'<button data-a="tab" data-c="'+c+'"'+(c===ch?' class="on"':"")+'>'+lab[c]+'</button>').join("")+'</div></div>'
-+(ch==="em"?'<input id="sj" value="'+esc(subj(l,pi))+'" aria-label="Subjek">':"")+'<textarea id="mt" aria-label="Pesan">'+esc(ch==="em"?mail(l,pi):body(l,pi))+'</textarea><div class="mut" id="cc"></div>'
-+'<div class="row"><button class="b" data-a="cp">Salin</button><button class="b" data-a="etpl">✎ Edit template</button><button class="b p" data-a="go">Buka & kirim '+lab[ch]+' →</button></div>'+((ch==="ig"||ch==="fb")?'<div class="mut">Instagram dan Facebook tidak bisa diisi otomatis: pesan disalin, lalu tempel di DM.</div>':"");
-const m=$("#mt"),u=()=>$("#cc").textContent=m.value.length+" karakter";m.oninput=u;u()}
-function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+x.st+"</button>").join("")+"</div>":"")}
+
+/* ===== PANEL EDIT DETAIL ===== */
+function drawPanel(){
+  const l=L[P]; if(!l) return closePanel();
+  const ids=vis().map(x=>x.id),ix=ids.indexOf(P),si=Math.max(0,ST.indexOf(l.st));
+  const tplIdx = CARD_TPL[l.id] !== undefined ? CARD_TPL[l.id] : pi;
+  
+  const fld=(k,t,ph)=>'<label>'+t+'<input data-k="'+k+'" value="'+esc(l[k]||"")+'" placeholder="'+ph+'"></label>';
+  const lab={wc:"WA CS",wp:"WA PIC",ig:"Instagram",fb:"Facebook",em:"Email"};
+  
+  $("#pn").innerHTML='<div class="ph"><button class="ib" data-a="prev"'+(ix<1?" disabled":"")+' aria-label="Sebelumnya">←</button><div class="grow"><b>'+esc(l.n)+'</b><div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+' · skor '+esc(l.s)+'</div></div><button class="ib" data-a="next"'+(ix<0||ix>=ids.length-1?" disabled":"")+' aria-label="Berikutnya">→</button><button class="ib" data-a="x" aria-label="Tutup">✕</button></div>'
+  +'<div class="row s'+si+'"><select class="st" data-a="pst" aria-label="Status" style="flex:1">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a></div>'+(l.g?kinHtml(l):"")
+  +'<div class="f2">'+fld("g","Grup / manajemen","mis. nama grup atau pemilik")+fld("p","Telepon (panggilan)","+62 274 …")+fld("wc","WhatsApp CS","+62 8xx…")+fld("wp","WhatsApp PIC Penawaran","+62 8xx…")+fld("em","Email","nama@bisnis.com")+fld("ig","Instagram","@akun atau link")+fld("fb","Facebook","nama halaman atau link")+'</div>'
+  +'<label class="lb">Catatan<textarea data-k="nt" rows="2">'+esc(l.nt||"")+'</textarea></label>'
+  
+  // Template Chips di panel Edit
+  +'<div class="lb">Pilih template untuk dikirim<div class="tpl-chips">'+TPL().map((t,i)=>'<button class="tpl-chip'+(i===tplIdx?' on':'')+'" data-a="setpi" data-i="'+i+'">'+esc(t.label)+'</button>').join("")+'</div></div>'
+  
+  +'<div class="row"><div class="seg">'+Object.keys(lab).map(c=>'<button data-a="tab" data-c="'+c+'"'+(c===ch?' class="on"':"")+'>'+lab[c]+'</button>').join("")+'</div></div>'
+  +(ch==="em"?'<input id="sj" value="'+esc(subj(l,tplIdx))+'" aria-label="Subjek">':"")+'<textarea id="mt" aria-label="Pesan">'+esc(ch==="em"?mail(l,tplIdx):body(l,tplIdx))+'</textarea><div class="mut" id="cc"></div>'
+  +'<div class="row"><button class="b" data-a="cp">Salin</button><button class="b" data-a="etpl">✎ Edit template</button><button class="b p" data-a="go">Buka & kirim '+lab[ch]+' →</button></div>'+((ch==="ig"||ch==="fb")?'<div class="mut">Instagram dan Facebook tidak bisa diisi otomatis: pesan disalin, lalu tempel di DM.</div>':"");
+  const m=$("#mt"),u=()=>$("#cc").textContent=m.value.length+" karakter";m.oninput=u;u()
+}
+function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+x.st+"</button>').join("")+"</div>":"")}
 function openPanel(id){tp(false);A=false;TE=false;P=id;$("#ov").hidden=false;drawPanel()}
 function closePanel(){P=null;A=false;TE=false;$("#ov").hidden=true}
 function step(d){const ids=vis().map(x=>x.id),i=ids.indexOf(P)+d;if(ids[i])openPanel(ids[i])}
+
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.target.id==="ov")return closePanel();if(!t)return;const a=t.dataset.a,id=t.dataset.id;
 if(a==="open")openPanel(id);else if(a==="x")closePanel();else if(a==="prev")step(-1);else if(a==="next")step(1);
 else if(a==="fs"){F.fs=t.dataset.s;render()}else if(a==="clr"){Object.assign(F,{q:"",fs:"",fr:"",pr:"",ct:"",gp:""});["q","fr","pr","ct","gp"].forEach(k=>$("#"+k).value="");render()}
@@ -633,8 +683,16 @@ else if(a==="tab"){ch=t.dataset.c;drawPanel()}
 else if(a==="sent"){const l=L[id],c=t.dataset.ch;if(c==="ig"||c==="fb"){copy(body(l,pi));markSent(id,"Pesan disalin, tempel di DM. ")||toast("Pesan disalin, tempel di DM")}else markSent(id)}
 else if(a==="cp"){const m=$("#mt").value;copy(ch==="em"?$("#sj").value+"\n\n"+m:m).then(k=>{if(k)toast("Disalin");else{$("#mt").select();toast("Tekan Ctrl+C untuk menyalin")}})}
 else if(a==="go"){const l=L[P],txt=$("#mt").value,h=link(l,ch,txt);if(!h){toast("Isi kontak "+({wc:"WhatsApp CS",wp:"WhatsApp PIC",ig:"Instagram",fb:"Facebook",em:"email"})[ch]+" dulu");const k=({wc:"wc",wp:"wp",ig:"ig",fb:"fb",em:"em"})[ch],i=$('[data-k="'+k+'"]');if(i)i.focus();return}
-const go=ch==="em"?"mailto:"+l.em.trim()+"?subject="+encodeURIComponent($("#sj").value)+"&body="+encodeURIComponent(txt):h;if(ch==="ig"||ch==="fb")copy(txt);window.open(go,"_blank","noopener");markSent(P,(ch==="ig"||ch==="fb")?"Pesan disalin. ":"")}});
-document.addEventListener("change",e=>{const t=e.target,a=t.dataset.a;if(a==="st")save(t.dataset.id,{st:t.value});else if(a==="pst")save(P,{st:t.value});else if(t.dataset.k&&P){const v=t.value.trim();if(v!==(L[P][t.dataset.k]||"")){save(P,{[t.dataset.k]:v});if(t.dataset.k==="g")drawPanel()}}});
+const go=ch==="em"?"mailto:"+l.em.trim()+"?subject="+encodeURIComponent($("#sj").value)+"&body="+encodeURIComponent(txt):h;if(ch==="ig"||ch==="fb")copy(txt);window.open(go,"_blank","noopener");markSent(P,(ch==="ig"||ch==="fb")?"Pesan disalin. ":"")}
+else if(a==="setpi"){CARD_TPL[P]=+t.dataset.i;drawPanel();toast("Template terpilih")}
+});
+
+document.addEventListener("change",e=>{const t=e.target,a=t.dataset.a;
+if(a==="st")save(t.dataset.id,{st:t.value});
+else if(a==="ctpl"){CARD_TPL[t.dataset.id]=+t.value;render()} // Update template per kartu
+else if(a==="pst")save(P,{st:t.value});
+else if(t.dataset.k&&P){const v=t.value.trim();if(v!==(L[P][t.dataset.k]||"")){save(P,{[t.dataset.k]:v});if(t.dataset.k==="g")drawPanel()}}
+});
 document.addEventListener("dragstart",e=>{const m=e.target.closest(".mini");if(m)e.dataTransfer.setData("text/plain",m.dataset.id)});
 document.addEventListener("dragover",e=>{const c=e.target.closest(".col");if(c){e.preventDefault();c.classList.add("over")}});
 document.addEventListener("dragleave",e=>{const c=e.target.closest(".col");if(c)c.classList.remove("over")});
@@ -722,12 +780,12 @@ function drawSettings(){
   $("#pn").innerHTML='<div class="ph"><div class="grow"><b>⚙ Pengaturan</b><div class="mut">Konfigurasi aplikasi & balasan otomatis</div></div><button class="ib" data-a="x" aria-label="Tutup">✕</button></div>'
   +'<div class="lb">Tema<div class="seg" id="thm2">'+themeOpts.map(([v,l])=>'<button data-t2="'+v+'"'+(tm===v?' class="on"':"")+'>'+l+'</button>').join("")+'</div></div>'
   +'<label class="lb">Nama pengirim (dipakai di template)<input id="snd2" value="'+esc(senderName)+'"></label>'
-  +'<div class="lb">Pesan default untuk tombol WA<select id="pit2">'+selHtml()+'</select><button class="b" data-a="etpl" type="button" style="margin-top:8px;align-self:flex-start">✎ Edit template pesan</button></div>'
+  +'<div class="lb">Template default untuk tombol WA<select id="pit2">'+selHtml()+'</select><button class="b" data-a="etpl" type="button" style="margin-top:8px;align-self:flex-start">✎ Edit template pesan</button></div>'
   +'<div class="lb">Kuota impor otomatis hari ini<div class="mut" style="margin-top:2px">'+d.count+' / '+DAILY_LIMIT+' lead ('+d.date+')</div><div class="prog" style="margin-top:8px"><i style="width:'+pct+'%"></i></div><div class="mut" style="font-size:11.5px;margin-top:4px">Reset otomatis tiap 00:00 · hanya berlaku untuk impor dari 🤖 Auto · tambah manual tidak dibatasi</div></div>'
   +'<button class="b" data-a="reload2" style="margin-top:8px;align-self:flex-start">↻ Muat ulang data dari server</button>'
   +'<div class="mut" style="text-align:center;margin-top:24px;font-size:11.5px">Lead di Jogja · by Panji</div>';
   $("#snd2").onchange=()=>{senderName=($("#snd2").value||"").trim()||"Panji";try{localStorage.setItem("snd",senderName)}catch(e){}render();toast("Nama pengirim disimpan")};
-  $("#pit2").onchange=()=>{pi=+$("#pit2").value;toast("Pesan default: "+tpl(pi).label)};
+  $("#pit2").onchange=()=>{pi=+$("#pit2").value;toast("Template default: "+tpl(pi).label)};
   const t2=$("#thm2");if(t2)t2.onclick=e=>{const b=e.target.closest("button");if(b){setTheme(b.dataset.t2);t2.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));toast("Tema: "+TN[tm])}};
 }
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a;
