@@ -393,19 +393,33 @@ select.st:focus{
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .acts .b{font-size:12px;padding:6px 10px}
 
-/* ===== TEMPLATE PICKER ===== */
-.tpl-picker{display:flex;align-items:center;gap:6px;margin-top:4px}
-.tpl-picker select{
-  flex:1;min-width:0;padding:7px 24px 7px 10px;font-size:12px;
-  border-radius:8px;border:1px solid var(--bd);background:var(--card);
-  color:var(--tx);font-weight:600;cursor:pointer;
-  -webkit-appearance:none;appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%237A756E' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 8px center;
-  transition:border-color .15s,box-shadow .15s;
+/* ===== TEMPLATE PICKER BUTTON ===== */
+.tpl-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: color-mix(in srgb, var(--ac) 8%, var(--card));
+  color: var(--ac);
+  border: 1px solid color-mix(in srgb, var(--ac) 30%, var(--bd));
+  border-radius: 10px;
+  padding: 6px 26px 6px 10px; /* space for custom chevron */
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23E8482A' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: all .15s;
+  text-align: left;
 }
-.tpl-picker select:hover{border-color:var(--bd2)}
-.tpl-picker select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 15%,transparent)}
+.tpl-btn:hover {
+  background-color: color-mix(in srgb, var(--ac) 15%, var(--card));
+  border-color: var(--ac);
+  color: var(--ac);
+}
+.tpl-btn:focus {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
 
 /* ===== BOARD ===== */
 .board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:10px}
@@ -567,10 +581,27 @@ const API="https://script.google.com/macros/s/AKfycbyasdkrmpLFSRSSnem4pHrPP2mV8A
 const COL={st:"status",p:"phone",wc:"wa_cs",wp:"wa_pic",g:"group",em:"email",ig:"instagram",fb:"facebook",nt:"note"};
 const DATA={on:null,fail:null,target:"Beri hasilnya sebagai baris CSV dengan kolom id,name,type,location,region,group,phone,wa_cs,wa_pic,management,score,status,note,instagram,facebook,email (status awal Not contacted) agar bisa ditempel ke Google Sheet.",
 init(on,fail,onTpl){this.on=on;this.fail=fail;this.onTpl=onTpl;this.reload()},
-async reload(){if(!API)return this.fail("Isi API dan KEY di awal script (lihat README).");
-try{const r=await fetch(API+"?key="+encodeURIComponent(KEY)),j=await r.json();if(j.error||!j.leads)throw 0;const o={};
-j.leads.forEach(x=>{o[x.id]={n:x.name,t:x.type,l:x.location,r:x.region,p:String(x.phone||""),g:String(x.group||""),wc:String(x.wa_cs||""),wp:String(x.wa_pic||""),m:x.management,s:Number(x.score)||0,st:x.status||"Not contacted",nt:x.note||"",ig:x.instagram||"",fb:x.facebook||"",em:x.email||""}});this.on(o);if(this.onTpl){const t={};(j.templates||[]).forEach(x=>{if(x.id&&(x.text||x.subject))t[x.id]={subj:String(x.subject||""),text:String(x.text||"")}});this.onTpl(t)}}
-catch(e){this.fail("Gagal memuat dari Google Sheets. Cek URL, kunci, dan izin deploy.")}},
+async reload(){
+  if(!API)return this.fail("Isi API dan KEY di awal script (lihat README).");
+  try{
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 detik timeout
+    const r = await fetch(API+"?key="+encodeURIComponent(KEY), { signal: controller.signal });
+    clearTimeout(timeoutId);
+    const j=await r.json();
+    if(j.error||!j.leads)throw 0;
+    const o={};
+    j.leads.forEach(x=>{o[x.id]={n:x.name,t:x.type,l:x.location,r:x.region,p:String(x.phone||""),g:String(x.group||""),wc:String(x.wa_cs||""),wp:String(x.wa_pic||""),m:x.management,s:Number(x.score)||0,st:x.status||"Not contacted",nt:x.note||"",ig:x.instagram||"",fb:x.facebook||"",em:x.email||""}});
+    this.on(o);
+    if(this.onTpl){
+      const t={};
+      (j.templates||[]).forEach(x=>{if(x.id&&(x.text||x.subject))t[x.id]={subj:String(x.subject||""),text:String(x.text||"")}});
+      this.onTpl(t);
+    }
+  } catch(e) {
+    this.fail("Gagal memuat dari Google Sheets (atau koneksi lambat). Cek koneksi Anda.");
+  }
+},
 post(o){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},o))}).then(r=>r.json()).then(j=>{if(!j.ok)throw 0;return j})},
 save(id,l,p){if(!API)return Promise.reject();const patch={};for(const k in p)if(COL[k])patch[COL[k]]=p[k];return this.post({id,patch})},
 saveTpl(id,o){if(!API)return Promise.reject();return this.post({tpl:{id,subject:o.subj,text:o.text}})},
@@ -578,7 +609,7 @@ add(l){if(!API)return Promise.reject();return this.post({add:{name:l.n,type:l.t,
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let L={},loaded=false,P=null,ch="wc",pi=0,view="cards",err="",A=false,at="m",TE=false,tei=0,tpv={n:"Nama Usaha"};
-let CARD_TPL={}; // Menyimpan pilihan template per kartu (berdasarkan ID lead)
+let CARD_TPL={}; 
 const REG=Object.keys(RD);
 const REG_COORD={"Kota Yogyakarta":{lat:-7.7956,lon:110.3695},"Sleman":{lat:-7.7167,lon:110.3556},"Bantul":{lat:-7.8886,lon:110.3289},"Kulon Progo":{lat:-7.8261,lon:110.1631},"Gunungkidul":{lat:-7.9667,lon:110.6}};
 const OSM_TYPES=[["amenity=cafe","Café / coffee shop",true],["amenity=restaurant","Restoran",true],["amenity=fast_food","Fast food",false],["amenity=bar","Bar",false],["amenity=pub","Pub",false],["amenity=ice_cream","Kedai es krim",false],["shop=bakery","Bakery / toko roti",true],["shop=confectionery","Toko kue",false],["shop=pastry","Pastry shop",false],["shop=coffee","Toko kopi",false],["tourism=hotel","Hotel",true],["tourism=guest_house","Guest house",false],["tourism=resort","Resort",false]];
@@ -620,22 +651,25 @@ function card(l){
   const bad=kin(l).filter(x=>x.st==="Declined");
   const si=Math.max(0,ST.indexOf(l.st)),pr=prio(l.s),w=waNum(l.wc),w2=waNum(l.wp),id=esc(l.id);
   
-  // Gunakan pilihan template khusus untuk kartu ini, atau default global
   const tplIdx = CARD_TPL[l.id] !== undefined ? CARD_TPL[l.id] : pi;
   const tx = body(l, tplIdx);
   
   const a=(c,h,t,x)=>h?'<a class="b '+(x||"")+'" href="'+esc(h)+'" target="_blank" rel="noopener" data-a="sent" data-ch="'+c+'" data-id="'+id+'">'+t+'</a>':'<span class="b dis" title="Belum diisi, buka ✎ untuk melengkapi">'+t+'</span>';
+  
+  // Dropdown yang menyatu dengan tombol
+  const tplSelect = '<select class="tpl-btn" data-a="ctpl" data-id="'+id+'" title="Ganti template pesan">'
+    + TPL().map((t,i)=>'<option value="'+i+'"'+(i===tplIdx?" selected":"")+'>📝 ' + esc(t.label) + '</option>').join("")
+    + '</select>';
+
   return'<article class="card s'+si+'"><div class="top"><button class="nm" data-a="open" data-id="'+id+'">'+esc(l.n)+'</button><span class="pr '+pr[1]+'">'+pr[0]+' · '+esc(l.s)+'</span></div>'
   +'<div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+(l.g?' · 🏢 '+esc(l.g):"")+'</div>'
   +'<div class="tags">'+(bad.length?'<span class="tg r">⚠ Grup menolak: '+esc(bad[0].n)+'</span>':"")+(l.m==="Big management"?'<span class="tg r">Manajemen besar</span>':"")+(!(l.p||l.wc||l.wp)?'<span class="tg">Tanpa telepon</span>':!(w||w2)?'<span class="tg">Belum ada WhatsApp</span>':"")+(l.nt?'<span class="tg">'+esc(l.nt)+'</span>':"")+'</div>'
   +'<select class="st" data-a="st" data-id="'+id+'" aria-label="Status">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select>'
   
-  // Template Picker Per-Kartu
-  +'<div class="tpl-picker"><span class="mut" style="font-size:11px;white-space:nowrap">✉️ Pesan:</span><select data-a="ctpl" data-id="'+id+'">'+selHtml(tplIdx)+'</select></div>'
-  
   +'<div class="acts"><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a>'
-  +a("wc",link(l,"wc",tx),"WA CS",w?"p":"")+a("wp",link(l,"wp",tx),"WA PIC",w2?"p":"")+(l.p?'<a class="b" href="tel:'+esc(String(l.p).replace(/[^\d+]/g,""))+'">📞 Telepon</a>':'<span class="b dis">📞 Telepon</span>')
-  +a("ig",link(l,"ig"),"Instagram")+a("fb",link(l,"fb"),"Facebook")+a("em",link(l,"em",mail(l,tplIdx)),"Email")
+  + tplSelect // <--- Tombol template menyatu di sini
+  + a("wc",link(l,"wc",tx),"WA CS",w?"p":"")+a("wp",link(l,"wp",tx),"WA PIC",w2?"p":"")+(l.p?'<a class="b" href="tel:'+esc(String(l.p).replace(/[^\d+]/g,""))+'">📞 Telepon</a>':'<span class="b dis">📞 Telepon</span>')
+  + a("ig",link(l,"ig"),"Instagram")+a("fb",link(l,"fb"),"Facebook")+a("em",link(l,"em",mail(l,tplIdx)),"Email")
   +'<button class="b" data-a="open" data-id="'+id+'" title="Edit detail & kontak">✎</button></div></article>'
 }
 function render(){const all=Object.values(L),n=all.length,done=all.filter(l=>l.st!=="Not contacted").length,pt=all.filter(l=>l.st==="Partner").length;
@@ -663,7 +697,6 @@ function drawPanel(){
   +'<div class="f2">'+fld("g","Grup / manajemen","mis. nama grup atau pemilik")+fld("p","Telepon (panggilan)","+62 274 …")+fld("wc","WhatsApp CS","+62 8xx…")+fld("wp","WhatsApp PIC Penawaran","+62 8xx…")+fld("em","Email","nama@bisnis.com")+fld("ig","Instagram","@akun atau link")+fld("fb","Facebook","nama halaman atau link")+'</div>'
   +'<label class="lb">Catatan<textarea data-k="nt" rows="2">'+esc(l.nt||"")+'</textarea></label>'
   
-  // Template Chips di panel Edit
   +'<div class="lb">Pilih template untuk dikirim<div class="tpl-chips">'+TPL().map((t,i)=>'<button class="tpl-chip'+(i===tplIdx?' on':'')+'" data-a="setpi" data-i="'+i+'">'+esc(t.label)+'</button>').join("")+'</div></div>'
   
   +'<div class="row"><div class="seg">'+Object.keys(lab).map(c=>'<button data-a="tab" data-c="'+c+'"'+(c===ch?' class="on"':"")+'>'+lab[c]+'</button>').join("")+'</div></div>'
@@ -671,7 +704,7 @@ function drawPanel(){
   +'<div class="row"><button class="b" data-a="cp">Salin</button><button class="b" data-a="etpl">✎ Edit template</button><button class="b p" data-a="go">Buka & kirim '+lab[ch]+' →</button></div>'+((ch==="ig"||ch==="fb")?'<div class="mut">Instagram dan Facebook tidak bisa diisi otomatis: pesan disalin, lalu tempel di DM.</div>':"");
   const m=$("#mt"),u=()=>$("#cc").textContent=m.value.length+" karakter";m.oninput=u;u()
 }
-function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+x.st+"</button>').join("")+"</div>":"")}
+function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+x.st+"</button>").join("")+"</div>":"")}
 function openPanel(id){tp(false);A=false;TE=false;P=id;$("#ov").hidden=false;drawPanel()}
 function closePanel(){P=null;A=false;TE=false;$("#ov").hidden=true}
 function step(d){const ids=vis().map(x=>x.id),i=ids.indexOf(P)+d;if(ids[i])openPanel(ids[i])}
@@ -832,41 +865,69 @@ function tryExitSplash(){
   exitSplash();
 }
 function exitSplash(){
-  const splash=document.getElementById("splash");
-  if(!splash)return;
-  const splashLogo=splash.querySelector(".splash-logo");
-  const splashTitle=splash.querySelector(".splash-title");
-  const splashSub=splash.querySelector(".splash-sub");
-  const heroLogo=document.querySelector(".brand-dot");
-  splashLogo.style.animation="none";
-  void splashLogo.offsetWidth;
-  const fromRect=splashLogo.getBoundingClientRect();
-  const toRect=heroLogo.getBoundingClientRect();
-  const wrap=document.createElement("div");
-  wrap.style.cssText="width:"+fromRect.width+"px;height:"+fromRect.height+"px;flex-shrink:0";
-  splashLogo.parentNode.insertBefore(wrap,splashLogo);
-  document.body.appendChild(splashLogo);
-  splashLogo.style.cssText="position:fixed;left:"+fromRect.left+"px;top:"+fromRect.top+"px;width:"+fromRect.width+"px;height:"+fromRect.height+"px;margin:0;z-index:150;animation:none;transition:none;border-radius:22px;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Fraunces',Georgia,serif;font-weight:700;font-size:44px;letter-spacing:-.02em;box-shadow:0 16px 40px -12px color-mix(in srgb,var(--ac) 70%,transparent)";
-  void splashLogo.offsetWidth;
-  splash.classList.add("exiting");
-  splashTitle.style.opacity="0";
-  splashSub.style.opacity="0";
-  document.querySelector("main").classList.add("reveal");
-  splashLogo.style.transition="all .7s cubic-bezier(.4,0,.2,1)";
-  splashLogo.style.left=toRect.left+"px";
-  splashLogo.style.top=toRect.top+"px";
-  splashLogo.style.width=toRect.width+"px";
-  splashLogo.style.height=toRect.height+"px";
-  splashLogo.style.borderRadius="12px";
-  splashLogo.style.fontSize="20px";
-  splashLogo.style.boxShadow="0 6px 16px -4px color-mix(in srgb,var(--ac) 60%,transparent)";
-  setTimeout(()=>{splash.remove();splashLogo.remove()},800);
+  try {
+    const splash=document.getElementById("splash");
+    if(!splash)return;
+    const splashLogo=splash.querySelector(".splash-logo");
+    const splashTitle=splash.querySelector(".splash-title");
+    const splashSub=splash.querySelector(".splash-sub");
+    const heroLogo=document.querySelector(".brand-dot") || splashLogo;
+    splashLogo.style.animation="none";
+    void splashLogo.offsetWidth;
+    const fromRect=splashLogo.getBoundingClientRect();
+    const toRect=heroLogo.getBoundingClientRect();
+    const wrap=document.createElement("div");
+    wrap.style.cssText="width:"+fromRect.width+"px;height:"+fromRect.height+"px;flex-shrink:0";
+    splashLogo.parentNode.insertBefore(wrap,splashLogo);
+    document.body.appendChild(splashLogo);
+    splashLogo.style.cssText="position:fixed;left:"+fromRect.left+"px;top:"+fromRect.top+"px;width:"+fromRect.width+"px;height:"+fromRect.height+"px;margin:0;z-index:150;animation:none;transition:none;border-radius:22px;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Fraunces',Georgia,serif;font-weight:700;font-size:44px;letter-spacing:-.02em;box-shadow:0 16px 40px -12px color-mix(in srgb,var(--ac) 70%,transparent)";
+    void splashLogo.offsetWidth;
+    splash.classList.add("exiting");
+    splashTitle.style.opacity="0";
+    splashSub.style.opacity="0";
+    document.querySelector("main").classList.add("reveal");
+    splashLogo.style.transition="all .7s cubic-bezier(.4,0,.2,1)";
+    splashLogo.style.left=toRect.left+"px";
+    splashLogo.style.top=toRect.top+"px";
+    splashLogo.style.width=toRect.width+"px";
+    splashLogo.style.height=toRect.height+"px";
+    splashLogo.style.borderRadius="12px";
+    splashLogo.style.fontSize="20px";
+    splashLogo.style.boxShadow="0 6px 16px -4px color-mix(in srgb,var(--ac) 60%,transparent)";
+    setTimeout(()=>{
+      const s = document.getElementById("splash");
+      if(s) s.remove();
+      const l = document.querySelector(".splash-logo");
+      if(l) l.remove();
+    },800);
+  } catch (err) {
+    console.error("Splash animation failed", err);
+    const splash=document.getElementById("splash");
+    if(splash) splash.remove();
+    const main=document.querySelector("main");
+    if(main) main.classList.add("reveal");
+  }
 }
 setTimeout(()=>{splashMinDone=true;tryExitSplash()},2000);
 setTimeout(()=>{if(!splashExited){splashExited=true;exitSplash()}},5000);
 
 render();
-DATA.init(o=>{L=o;loaded=true;err="";sync("Tersambung ✓");render();splashDataLoaded=true;tryExitSplash()},m=>{err=m;sync("Terputus");render();splashDataLoaded=true;tryExitSplash()},t=>{TO=t||{};pitUI()});
+DATA.init(
+  o=>{
+    L=o;loaded=true;err="";
+    sync("Tersambung ✓");
+    try { render(); } catch(e) { console.error(e); }
+    splashDataLoaded=true;
+    tryExitSplash();
+  },
+  m=>{
+    err=m;sync("Terputus");
+    try { render(); } catch(e) { console.error(e); }
+    splashDataLoaded=true;
+    tryExitSplash();
+  },
+  t=>{TO=t||{};pitUI()}
+);
 
 let lastY=0;
 window.addEventListener("scroll",()=>{
