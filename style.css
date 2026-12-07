@@ -547,7 +547,7 @@ select.st:focus{
 .card{background:color-mix(in srgb,var(--c,var(--ac)) 22%,var(--card));border:1.5px solid color-mix(in srgb,var(--c,var(--ac)) 70%,var(--bd))}
 .card::before{width:9px}
 .card:hover{background:color-mix(in srgb,var(--c,var(--ac)) 32%,var(--card));border-color:var(--c,var(--ac))}
-.card .b,.card .tpl-btn{background:color-mix(in srgb,var(--card) 72%,transparent)}
+.card .b:not(.p),.card .tpl-btn{background:color-mix(in srgb,var(--card) 72%,transparent)}
 .stp{display:flex;flex-wrap:wrap;gap:5px}
 .sp{border:1px solid color-mix(in srgb,var(--c,var(--ac)) 50%,var(--bd));background:color-mix(in srgb,var(--card) 75%,transparent);border-radius:8px;padding:4px 8px;font-size:11.5px;cursor:pointer}
 .sp.on{background:var(--c,var(--ac));color:var(--c-fg,#fff);border-color:transparent;font-weight:600}
