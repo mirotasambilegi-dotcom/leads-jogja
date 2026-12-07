@@ -1,10 +1,10 @@
-const ST=["Not contacted","Contacted","In consideration","No response","Sample sent","Replied","Negotiating","Partner","Declined","Not fit for now","Tutup Permanen","Tidak Cocok"];
+const ST=["Belum Dihubungi","Sudah Dihubungi","Tidak Bisa Dihubungi","Memikirkan (Manajemen)","Partner","Menolak","Not Fit for Now","Not Fit Ever","Tutup Permanen"],ST0=ST[0];
 const RD={"Kota Yogyakarta":"kota","Sleman":"sleman","Bantul":"bantul","Kulon Progo":"kulonprogo","Gunungkidul":"gunungkidul"};
 const API="https://script.google.com/macros/s/AKfycbyasdkrmpLFSRSSnem4pHrPP2mV8AzqDPIJzVy4VyY2z3HZQXHZeKvBOntq_E-N8eBN/exec",KEY="masaiya1234";
-const COL={st:"status",p:"phone",wc:"wa_cs",wp:"wa_pic",g:"group",em:"email",ig:"instagram",fb:"facebook",nt:"note",lc:"last_contacted"};
-const IGNORE_REMIND = ["Not contacted","No response","Declined","Not fit for now","Partner","Tutup Permanen","Tidak Cocok"];
+const IGNORE_REMIND=["Belum Dihubungi","Tidak Bisa Dihubungi","Partner","Menolak","Not Fit for Now","Not Fit Ever","Tutup Permanen"];
+const COL={st:"status",p:"phone",wc:"wa_cs",wp:"wa_pic",g:"group",em:"email",ig:"instagram",fb:"facebook",nt:"note",lc:"last_contacted",sp:"steps"};
 
-const DATA={on:null,fail:null,target:"Beri hasilnya sebagai baris CSV dengan kolom id,name,type,location,region,group,phone,wa_cs,wa_pic,management,score,status,note,instagram,facebook,email (status awal Not contacted) agar bisa ditempel ke Google Sheet.",
+const DATA={on:null,fail:null,target:"Beri hasilnya sebagai baris CSV dengan kolom id,name,type,location,region,group,phone,wa_cs,wa_pic,management,score,status,note,instagram,facebook,email (status awal Belum Dihubungi) agar bisa ditempel ke Google Sheet.",
 init(on,fail,onTpl){this.on=on;this.fail=fail;this.onTpl=onTpl;this.reload()},
 async reload(){
   if(!API)return this.fail("Isi API dan KEY di awal script (lihat README).");
@@ -16,7 +16,7 @@ async reload(){
     const j=await r.json();
     if(j.error||!j.leads)throw 0;
     const o={};
-    j.leads.forEach(x=>{o[x.id]={n:x.name,t:x.type,l:x.location,r:x.region,p:String(x.phone||""),g:String(x.group||""),wc:String(x.wa_cs||""),wp:String(x.wa_pic||""),m:x.management,s:Number(x.score)||0,st:x.status||"Not contacted",nt:x.note||"",ig:x.instagram||"",fb:x.facebook||"",em:x.email||"",lc:x.last_contacted?String(x.last_contacted):""}});
+    j.leads.forEach(x=>{o[x.id]={n:x.name,t:x.type,l:x.location,r:x.region,p:String(x.phone||""),g:String(x.group||""),wc:String(x.wa_cs||""),wp:String(x.wa_pic||""),m:x.management,s:Number(x.score)||0,st:x.status||"Belum Dihubungi",nt:x.note||"",ig:x.instagram||"",fb:x.facebook||"",em:x.email||"",lc:x.last_contacted?String(x.last_contacted):"",sp:String(x.steps||"")}});
     this.on(o);
     if(this.onTpl){
       const t={};
@@ -36,7 +36,7 @@ const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let L={},loaded=false,P=null,ch="wc",pi=0,view="cards",err="",A=false,at="m",TE=false,tei=0,tpv={n:"Nama Usaha"};
 let CARD_TPL={}; 
-let REMINDER_DAYS=7;try{REMINDER_DAYS=parseInt(localStorage.getItem("reminderDays"))||7}catch(e){}
+let REMINDER_DAYS=999999;
 
 const REG=Object.keys(RD);
 const REG_COORD={"Kota Yogyakarta":{lat:-7.7956,lon:110.3695},"Sleman":{lat:-7.7167,lon:110.3556},"Bantul":{lat:-7.8886,lon:110.3289},"Kulon Progo":{lat:-7.8261,lon:110.1631},"Gunungkidul":{lat:-7.9667,lon:110.6}};
@@ -68,7 +68,37 @@ function toast(m,undo){const t=$("#tt");t.hidden=false;t.innerHTML="<span>"+esc(
 function sync(m){$("#sy").textContent=m}
 function save(id,p){const old=L[id];if(!old)return;L[id]=Object.assign({},old,p);render();sync("Menyimpan…");
 DATA.save(id,L[id],p).then(()=>sync("Tersambung ✓"),()=>{sync("Gagal menyimpan");toast("Gagal menyimpan perubahan")})}
+const STEPS=[["izin","Izin"],["pic","PIC"],["pitch","Pitch WA"],["pitch_loc","Pitch di tempat"],["sampel_minta","Sampel diminta"],["sampel_kirim","Sampel dikirim"],["feedback","Feedback"]];
+let REM_P=7,REM_S=3;try{REM_P=parseInt(localStorage.getItem("remP"))||7;REM_S=parseInt(localStorage.getItem("remS"))||3}catch(e){}
+const getSteps=l=>{const o={};String(l.sp||"").split(";").forEach(x=>{const i=x.indexOf("|");if(i>0)o[x.slice(0,i)]=x.slice(i+1)});return o};
+const putSteps=o=>Object.keys(o).map(k=>k+"|"+o[k]).join(";");
+const dAgo=iso=>Math.floor((Date.now()-new Date(iso))/864e5);
+const dShort=iso=>new Date(iso).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+function remind(l){
+  if(IGNORE_REMIND.includes(l.st))return[];
+  const o=getSteps(l),r=[],pt=[o.pitch,o.pitch_loc].filter(Boolean).sort().pop();
+  if(o.sampel_kirim&&!o.feedback){const d=dAgo(o.sampel_kirim);if(d>=REM_S)r.push("sampel ("+d+" hari)")}
+  else if(pt&&!o.sampel_kirim&&!o.feedback){const d=dAgo(pt);if(d>=REM_P)r.push("pitch ("+d+" hari)")}
+  return r}
+function stepsHtml(l,full){const o=getSteps(l);
+  return'<div class="stp">'+STEPS.map(([k,t])=>{const on=o[k];
+    return'<button class="sp'+(on?" on":"")+'" data-a="stp" data-id="'+esc(l.id)+'" data-k="'+k+'" title="'+(on?"Dicentang "+dShort(on):"Belum dicentang")+'">'+(on?"☑":"☐")+" "+t+(full&&on?" <small>"+dShort(on)+"</small>":"")+"</button>"}).join("")+"</div>"}
+function togStep(id,k){const l=L[id];if(!l)return;const o=getSteps(l);
+  if(o[k])delete o[k];else o[k]=new Date().toISOString();
+  const p={sp:putSteps(o)};if(o[k]&&l.st===ST[0])p.st=ST[1];
+  save(id,p)}
+document.addEventListener("click",e=>{const t=e.target.closest('[data-a="stp"]');if(t){togStep(t.dataset.id,t.dataset.k);if(P)drawPanel()}});
 function markSent(id,pre){
+  const l=L[id];if(!l)return;
+  const ix=CARD_TPL[id]!==undefined?CARD_TPL[id]:pi,tid=tpl(ix).id,now=new Date().toISOString(),o=getSteps(l);
+  const k={izin:"izin",izin2:"izin",pic:"pic",pitch:"pitch",pitch2:"pitch",harga:"pitch"}[tid];
+  if(k)o[k]=now;
+  if(["fu1","fu2","feedback"].includes(tid)){const pend=o.sampel_kirim&&!o.feedback?"sampel_kirim":o.pitch?"pitch":o.pitch_loc?"pitch_loc":null;if(pend)o[pend]=now}
+  if(IGNORE_REMIND.includes(l.st)&&l.st!==ST[0]){if(pre)toast(pre.trim());return}
+  const old={st:l.st,sp:l.sp||"",lc:l.lc||""},p={lc:now,sp:putSteps(o)};
+  if(l.st===ST[0])p.st=ST[1];
+  save(id,p);toast((pre||"")+"Langkah tercatat",()=>save(id,old));return true}
+function markSentOLD(id,pre){
   const l=L[id];
   if(l && !IGNORE_REMIND.includes(l.st)){
     save(id,{st:"Contacted", lc:new Date().toISOString()});
@@ -107,16 +137,16 @@ function card(l){
 
   return'<article class="card s'+si+'"><div class="top"><button class="nm" data-a="open" data-id="'+id+'">'+esc(l.n)+'</button><span class="pr '+pr[1]+'">'+pr[0]+' · '+esc(l.s)+'</span></div>'
   +'<div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+(l.g?' · 🏢 '+esc(l.g):"")+'</div>'
-  +'<div class="tags">'+(bad.length?'<span class="tg r">⚠ Grup menolak: '+esc(bad[0].n)+'</span>':"")+(l.m==="Big management"?'<span class="tg r">Manajemen besar</span>':"")+(!(l.p||l.wc||l.wp)?'<span class="tg">Tanpa telepon</span>':!(w||w2)?'<span class="tg">Belum ada WhatsApp</span>':"")+(l.nt?'<span class="tg">'+esc(l.nt)+'</span>':"")+ remTag +'</div>'
+  +'<div class="tags">'+(bad.length?'<span class="tg r">⚠ Grup menolak: '+esc(bad[0].n)+'</span>':"")+(l.m==="Big management"?'<span class="tg r">Manajemen besar</span>':"")+(!(l.p||l.wc||l.wp)?'<span class="tg">Tanpa telepon</span>':!(w||w2)?'<span class="tg">Belum ada WhatsApp</span>':"")+(l.nt?'<span class="tg">'+esc(l.nt)+'</span>':"")+remind(l).map(x=>'<span class="tg rm">⏰ Follow-up '+x+'</span>').join("")+'</div>'
   +'<select class="st" data-a="st" data-id="'+id+'" aria-label="Status">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select>'
   
-  +'<div class="acts"><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a>'
+  +stepsHtml(l)+'<div class="acts"><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a>'
   + tplSelect
   + a("wc",link(l,"wc",tx),"WA CS",w?"p":"")+a("wp",link(l,"wp",tx),"WA PIC",w2?"p":"")+(l.p?'<a class="b" href="tel:'+esc(String(l.p).replace(/[^\d+]/g,""))+'">📞 Telepon</a>':'<span class="b dis">📞 Telepon</span>')
   + a("ig",link(l,"ig"),"Instagram")+a("fb",link(l,"fb"),"Facebook")+a("em",link(l,"em",mail(l,tplIdx)),"Email")
   +'<button class="b" data-a="open" data-id="'+id+'" title="Edit detail & kontak">✎</button></div></article>'
 }
-function render(){const all=Object.values(L),n=all.length,done=all.filter(l=>l.st!=="Not contacted").length,pt=all.filter(l=>l.st==="Partner").length;
+function render(){const all=Object.values(L),n=all.length,done=all.filter(l=>l.st!=="Belum Dihubungi").length,pt=all.filter(l=>l.st==="Partner").length;
 $("#prog").innerHTML=n?'<div class="prog" title="Sudah dihubungi"><i style="width:'+Math.round(done/n*100)+'%"></i></div><div class="mut">'+done+' dari '+n+' lead sudah dihubungi · '+pt+' mitra</div>':"";
 $("#chips").innerHTML=n?'<button class="chip'+(F.fs?"":" on")+'" data-a="fs" data-s="">Semua ('+n+')</button>'+ST.map((s,i)=>'<button class="chip s'+i+(F.fs===s?" on":"")+'" data-a="fs" data-s="'+s+'">'+s+' ('+all.filter(l=>l.st===s).length+')</button>').join(""):"";
 const v=vis(view==="board"),o=$("#out"),fil=F.q||F.fs||F.fr||F.pr||F.ct||F.gp;$("#clr").hidden=!fil;const na=[F.q,F.fs,F.fr,F.pr,F.ct,F.gp].filter(Boolean).length;$("#fbn").hidden=!na;$("#fbn").textContent=na;$("#fbc").textContent=loaded?v.length+" lead":"";
@@ -136,7 +166,7 @@ function drawPanel(){
   const lab={wc:"WA CS",wp:"WA PIC",ig:"Instagram",fb:"Facebook",em:"Email"};
   
   $("#pn").innerHTML='<div class="ph"><button class="ib" data-a="prev"'+(ix<1?" disabled":"")+' aria-label="Sebelumnya">←</button><div class="grow"><b>'+esc(l.n)+'</b><div class="mut">'+esc(l.t)+' · '+esc(l.l)+', '+esc(l.r)+' · skor '+esc(l.s)+'</div></div><button class="ib" data-a="next"'+(ix<0||ix>=ids.length-1?" disabled":"")+' aria-label="Berikutnya">→</button><button class="ib" data-a="x" aria-label="Tutup">✕</button></div>'
-  +'<div class="row s'+si+'"><select class="st" data-a="pst" aria-label="Status" style="flex:1">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a></div>'+(l.g?kinHtml(l):"")
+  +'<div class="row s'+si+'"><select class="st" data-a="pst" aria-label="Status" style="flex:1">'+ST.map(s=>'<option'+(s===l.st?" selected":"")+'>'+s+'</option>').join("")+'</select><a class="b" href="'+esc(mapUrl(l))+'" target="_blank" rel="noopener">📍 Maps</a></div>'+(l.g?kinHtml(l):"")+'<div class="lb s'+si+'">Checklist progres (tanggal = kapan dicentang)'+stepsHtml(Object.assign({id:P},l),1)+(remind(l).length?'<div class="mut">⏰ Perlu follow-up: '+remind(l).join(", ")+'</div>':"")+'</div>'
   +'<div class="f2">'+fld("g","Grup / manajemen","mis. nama grup atau pemilik")+fld("p","Telepon (panggilan)","+62 274 …")+fld("wc","WhatsApp CS","+62 8xx…")+fld("wp","WhatsApp PIC Penawaran","+62 8xx…")+fld("em","Email","nama@bisnis.com")+fld("ig","Instagram","@akun atau link")+fld("fb","Facebook","nama halaman atau link")+'</div>'
   +'<label class="lb">Catatan<textarea data-k="nt" rows="2">'+esc(l.nt||"")+'</textarea></label>'
   
@@ -226,7 +256,7 @@ return"Tambahkan "+g("c")+" lead baru untuk Es Krim Mirota di "+g("r")+(j?", jen
 function addLead(){const g=k=>($('[data-f="'+k+'"]').value||"").trim(),n=g("n"),r=g("r");
 if(!n)return toast("Isi nama bisnis dulu");if(!r)return toast("Pilih wilayah dulu");
 const key=x=>x.toLowerCase().replace(/[^a-z0-9]/g,""),dup=Object.values(L).find(l=>key(l.n)===key(n));if(dup)return toast("Sudah ada: "+dup.n);
-const l={n,t:g("t"),l:g("l"),r,g:g("g"),p:g("p"),wc:g("wc"),wp:g("wp"),m:g("m")||"Unknown",s:Math.min(10,Math.max(1,parseInt(g("s"))||6)),st:"Not contacted",nt:g("nt"),ig:g("ig"),fb:g("fb"),em:g("em"),lc:""};
+const l={n,t:g("t"),l:g("l"),r,g:g("g"),p:g("p"),wc:g("wc"),wp:g("wp"),m:g("m")||"Unknown",s:Math.min(10,Math.max(1,parseInt(g("s"))||6)),st:"Belum Dihubungi",nt:g("nt"),ig:g("ig"),fb:g("fb"),em:g("em"),lc:""};
 sync("Menyimpan…");DATA.add(l).then(id=>{L[id]=l;sync("Tersambung ✓");render();toast("Lead ditambahkan");openPanel(id)},()=>{sync("Gagal menyimpan");toast("Gagal menambah lead")})}
 function drawSearchUI(){return '<div class="mut" style="padding:8px 10px;background:color-mix(in srgb,var(--ac) 8%,var(--card));border-radius:10px;border:1px solid color-mix(in srgb,var(--ac) 20%,var(--bd))">Cari bisnis otomatis lewat OpenStreetMap (gratis, tanpa API key).</div>'
 +'<div class="mut" style="margin-bottom:6px">Sisa kuota impor otomatis hari ini: <b>'+(DAILY_LIMIT-dailyGet().count)+' / '+DAILY_LIMIT+'</b></div>'
@@ -319,7 +349,7 @@ let ok=0,fail=0;const btn=document.querySelector('[data-a="oimport"]');if(btn){b
 toast("Memulai impor "+boxes.length+" lead...");
 for(let i=0; i<boxes.length; i++){
     const x=OSMRES[+boxes[i].dataset.osmI];if(!x)continue;
-    const l={n:x.n,t:x.t,l:x.l||"",r:reg,g:"",p:x.p||"",wc:"",wp:"",m:"Unknown",s:x.p?7:6,st:"Not contacted",nt:"",ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
+    const l={n:x.n,t:x.t,l:x.l||"",r:reg,g:"",p:x.p||"",wc:"",wp:"",m:"Unknown",s:x.p?7:6,st:"Belum Dihubungi",nt:"",ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
     try{const id=await DATA.add(l);L[id]=l;ok++}catch(e){fail++}
     if(i < boxes.length - 1) toast(`Mengimpor ${i+1}/${boxes.length}...`);
 }
@@ -335,13 +365,14 @@ function drawSettings(){
   $("#pn").innerHTML='<div class="ph"><div class="grow"><b>⚙ Pengaturan</b><div class="mut">Konfigurasi aplikasi & balasan otomatis</div></div><button class="ib" data-a="x" aria-label="Tutup">✕</button></div>'
   +'<div class="lb">Tema<div class="seg" id="thm2">'+themeOpts.map(([v,l])=>'<button data-t2="'+v+'"'+(tm===v?' class="on"':"")+'>'+l+'</button>').join("")+'</div></div>'
   +'<label class="lb">Nama pengirim (dipakai di template)<input id="snd2" value="'+esc(senderName)+'"></label>'
-  +'<label class="lb">Batas Pengingat Follow-up (Hari)<input id="rem-days" type="number" min="1" max="90" value="'+REMINDER_DAYS+'"></label>'
+  +'<div class="f2"><label class="lb">Follow-up pitch (hari)<input id="rem-p" type="number" min="1" max="90" value="'+REM_P+'"></label><label class="lb">Follow-up sampel (hari)<input id="rem-s" type="number" min="1" max="90" value="'+REM_S+'"></label></div>'
   +'<div class="lb">Template default untuk tombol WA<select id="pit2">'+selHtml()+'</select><button class="b" data-a="etpl" type="button" style="margin-top:8px;align-self:flex-start">✎ Edit template pesan</button></div>'
   +'<div class="lb">Kuota impor otomatis hari ini<div class="mut" style="margin-top:2px">'+d.count+' / '+DAILY_LIMIT+' lead ('+d.date+')</div><div class="prog" style="margin-top:8px"><i style="width:'+pct+'%"></i></div><div class="mut" style="font-size:11.5px;margin-top:4px">Reset otomatis tiap 00:00 · hanya berlaku untuk impor dari 🤖 Auto · tambah manual tidak dibatasi</div></div>'
   +'<button class="b" data-a="reload2" style="margin-top:8px;align-self:flex-start">↻ Muat ulang data dari server</button>'
   +'<div class="mut" style="text-align:center;margin-top:24px;font-size:11.5px">Lead di Jogja · by Panji</div>';
   $("#snd2").onchange=()=>{senderName=($("#snd2").value||"").trim()||"Panji";try{localStorage.setItem("snd",senderName)}catch(e){}render();toast("Nama pengirim disimpan")};
-  $("#rem-days").onchange=e=>{REMINDER_DAYS=Math.max(1,parseInt(e.target.value)||7);try{localStorage.setItem("reminderDays",REMINDER_DAYS)}catch(err){}render();toast("Batas pengingat: "+REMINDER_DAYS+" hari")};
+  $("#rem-p").onchange=e=>{REM_P=Math.max(1,parseInt(e.target.value)||7);try{localStorage.setItem("remP",REM_P)}catch(x){}render()};
+  $("#rem-s").onchange=e=>{REM_S=Math.max(1,parseInt(e.target.value)||3);try{localStorage.setItem("remS",REM_S)}catch(x){}render()};
   $("#pit2").onchange=()=>{pi=+$("#pit2").value;toast("Template default: "+tpl(pi).label)};
   const t2=$("#thm2");if(t2)t2.onclick=e=>{const b=e.target.closest("button");if(b){setTheme(b.dataset.t2);t2.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));toast("Tema: "+TN[tm])}};
 }
