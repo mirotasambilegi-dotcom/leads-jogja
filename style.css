@@ -372,7 +372,7 @@ select.st{
   box-shadow:0 3px 10px -3px color-mix(in srgb,var(--c,var(--ac)) 70%,transparent);
   transition:all .15s;line-height:1.2;
 }
-.s3 select.st,.s6 select.st{
+.s2 select.st,.s6 select.st{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232D1B00' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 select.st:hover{
@@ -541,3 +541,15 @@ select.st:focus{
   #auto{height:42px}
   #st{width:42px;height:42px}
 }
+.s0{--c:#94A3B8;--c-fg:#fff}.s1{--c:#2F80ED;--c-fg:#fff}.s2{--c:#F2994A;--c-fg:#2D1B00}
+.s3{--c:#9B51E0;--c-fg:#fff}.s4{--c:#27AE60;--c-fg:#fff}.s5{--c:#EB5757;--c-fg:#fff}
+.s6{--c:#F2C94C;--c-fg:#2D1B00}.s7{--c:#8D5A3B;--c-fg:#fff}.s8{--c:#4B5563;--c-fg:#fff}
+.card{background:color-mix(in srgb,var(--c,var(--ac)) 22%,var(--card));border:1.5px solid color-mix(in srgb,var(--c,var(--ac)) 70%,var(--bd))}
+.card::before{width:9px}
+.card:hover{background:color-mix(in srgb,var(--c,var(--ac)) 32%,var(--card));border-color:var(--c,var(--ac))}
+.card .b,.card .tpl-btn{background:color-mix(in srgb,var(--card) 72%,transparent)}
+.stp{display:flex;flex-wrap:wrap;gap:5px}
+.sp{border:1px solid color-mix(in srgb,var(--c,var(--ac)) 50%,var(--bd));background:color-mix(in srgb,var(--card) 75%,transparent);border-radius:8px;padding:4px 8px;font-size:11.5px;cursor:pointer}
+.sp.on{background:var(--c,var(--ac));color:var(--c-fg,#fff);border-color:transparent;font-weight:600}
+.sp small{opacity:.8;font-weight:400}
+.tg.rm{background:var(--ac);color:#fff;font-weight:700}
