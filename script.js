@@ -241,7 +241,11 @@ $("#auto").onclick=()=>{tp(false);P=null;TE=false;A=true;at="s";$("#ov").hidden=
 const fl=(k,t,ph,ty)=>'<label>'+t+'<input data-f="'+k+'" placeholder="'+ph+'"'+(ty?' type="'+ty+'"':"")+'></label>';
 function drawAdd(){const tab=(t,l)=>'<button data-a="atab" data-t="'+t+'"'+(at===t?' class="on"':"")+'>'+l+'</button>';
 $("#pn").innerHTML='<div class="ph"><div class="grow"><b>'+(at==="s"?"🤖 Cari Otomatis":at==="c"?"Minta ke Claude":"Tambah Lead")+'</b></div><button class="ib" data-a="x" aria-label="Tutup">✕</button></div><div class="seg">'+tab("m","Manual")+tab("s","🤖 Cari Otomatis")+tab("c","Minta Claude")+'</div>'+(at==="m"?
-'<div class="f2">'+fl("n","Nama bisnis *","Nama usaha")+fl("t","Tipe","Café, resto, bakery…")+fl("l","Lokasi / kecamatan","Condongcatur")
+'<div class="mut" style="padding:10px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;display:flex;flex-direction:column;gap:8px">'
++'<label>📍 Tempel Link / Teks Google Maps<input id="gm-url" placeholder="https://maps.app.goo.gl/... atau https://maps.google.com/..."></label>'
++'<button class="b" type="button" data-a="gmfill" style="align-self:flex-start">✨ Ambil Info dari Maps</button>'
++'</div>'
++'<div class="f2">'+fl("n","Nama bisnis *","Nama usaha")+fl("t","Tipe","Café, resto, bakery…")+fl("l","Lokasi / kecamatan","Condongcatur")
 +'<label>Wilayah *<select data-f="r"><option value="">Pilih…</option>'+REG.map(r=>"<option>"+r+"</option>").join("")+'</select></label>'
 +fl("g","Grup / manajemen","mis. nama grup atau pemilik")+fl("p","Telepon (panggilan)","+62 274 …","tel")+fl("wc","WhatsApp CS","+62 8xx…","tel")+fl("wp","WhatsApp PIC Penawaran","+62 8xx…","tel")+fl("em","Email","nama@bisnis.com","email")+fl("ig","Instagram","@akun atau link")+fl("fb","Facebook","nama halaman atau link")
 +'<label>Skor (1-10)<input data-f="s" type="number" min="1" max="10" value="6" inputmode="numeric"></label>'
@@ -267,29 +271,23 @@ function drawSearchUI(){return '<div class="mut" style="padding:8px 10px;backgro
 +'<div id="osres">'+OSMRESUI()+'</div>'}
 function OSMRESUI(){if(!OSMRES.length)return"";const known=new Set(Object.values(L).map(x=>x.n.toLowerCase().replace(/[^a-z0-9]/g,"")));
 let newc=0;const rows=OSMRES.map((x,i)=>{const key=x.n.toLowerCase().replace(/[^a-z0-9]/g,""),dup=known.has(key);if(!dup)newc++;
-return '<label class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:10px;align-items:flex-start"><input type="checkbox" data-osm-i="'+i+'"'+(dup?" disabled":"")+' style="width:auto;flex:0 0 auto;margin:3px 0 0"><div class="grow" style="font-size:13px"><b>'+esc(x.n)+'</b><div class="mut" style="margin-top:2px">'+esc(x.t)+(x.l?" · "+esc(x.l):"")+(x.p?" · 📞 "+esc(x.p):"")+(x.ig?" · 📷 @"+esc(x.ig):"")+'</div></div>'+(dup?'<span class="tg">Sudah ada</span>':"")+'</label>'}).join("");
-return '<div class="lb">Hasil ('+OSMRES.length+' bisnis, '+newc+' baru)<div style="max-height:340px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;background:var(--bg);margin-top:6px">'+rows+'</div></div>'
+return '<label class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:10px;align-items:flex-start"><input type="checkbox" data-osm-i="'+i+'"'+(dup?" disabled":"")+' style="width:auto;flex:0 0 auto;margin:3px 0 0"><div class="grow" style="font-size:13px"><b>'+esc(x.n)+'</b><div class="mut" style="margin-top:2px">'+esc(x.t)+(x.l?" · "+esc(x.l):"")+(x.p?" · 📞 "+esc(x.p):"")+(x.ig?" · 📷 @"+esc(x.ig):"")+'</div></div>'+(dup?'<span class="tg">Sudah ada</span>':"")+'</label>'
 +'<div class="row" style="margin-top:10px"><button class="b" data-a="oall">Pilih semua baru</button><button class="b p grow" data-a="oimport">Impor terpilih</button></div>'}
 async function runOSMSearch(){
   const r=document.querySelector('[data-s="r"]').value;
   if(!r)return toast("Pilih wilayah dulu");
   if(!OSMSEL.size)return toast("Pilih minimal satu jenis usaha");
-  
   const c=REG_COORD[r];
   if(!c)return toast("Wilayah tidak dikenali");
   const rad=+document.querySelector('[data-s="rad"]').value||10000;
-  
-  // Tampilkan Loading Page
-  const loader = document.getElementById("loader");
-  if(loader) loader.hidden = false;
-  
+
+  const loader=document.getElementById("loader");
+  if(loader)loader.hidden=false;
   const btn=document.querySelector('[data-a="osearch"]');
   if(btn){btn.disabled=true;btn.textContent="Scanning..."}
-  
-  // Delay minimal agar animasi loader terlihat (opsional)
-  await new Promise(res => setTimeout(res, 600));
+  await new Promise(res=>setTimeout(res,500));
 
-  try {
+  try{
     const around='(around:'+rad+','+c.lat+','+c.lon+')';
     const parts=[];
     OSMSEL.forEach(t=>{
@@ -297,26 +295,27 @@ async function runOSMSearch(){
       parts.push('  node["'+kv[0]+'"="'+kv[1]+'"]'+around+';');
       parts.push('  way["'+kv[0]+'"="'+kv[1]+'"]'+around+';');
     });
-    const q='[out:json][timeout:60];\n(\n'+parts.join("\n")+'\n);\nout tags center;';
-    const mirrors=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
-    
+    const q='[out:json][timeout:25];\n(\n'+parts.join("\n")+'\n);\nout tags center;';
+
     let data=null,lastErr="";
-    for(const u of mirrors){
-      try{
-        const rr=await fetch(u,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)});
-        if(!rr.ok)throw new Error("HTTP "+rr.status);
-        data=await rr.json();
-        break;
-      }catch(e){ lastErr=e.message||"gagal" }
-    }
-    
-    if(!data){
+    try{
+      const rr=await fetch(API+"?osm=1",{
+        method:"POST",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:q
+      });
+      if(!rr.ok)throw new Error("HTTP "+rr.status);
+      data=await rr.json();
+      if(data.error)throw new Error(data.error);
+    }catch(e){ lastErr=e.message||"gagal" }
+
+    if(!data||!data.elements){
       OSMRES=[];
       toast("Gagal mencari: "+lastErr);
       drawAdd();
       return;
     }
-    
+
     const seen=new Set();
     OSMRES=data.elements.map(e=>{
       const t=e.tags||{};
@@ -326,18 +325,30 @@ async function runOSMSearch(){
       if(seen.has(key))return null;
       seen.add(key);
       const ty=t.amenity||t.shop||t.tourism||"";
-      return {n,t:ty.replace(/_/g," "),l:t["addr:street"]||t["addr:suburb"]||"",p:t.phone||t["contact:phone"]||"",em:t.email||t["contact:email"]||"",ig:(t.instagram||"").replace(/^@/,""),fb:t.facebook||""}
+      const ph=t.phone||t["contact:phone"]||"";
+      const mob=t.mobile||t["contact:mobile"]||"";
+      const wa=t["contact:whatsapp"]||t.whatsapp||"";
+      return {
+        n,
+        t:ty.replace(/_/g," "),
+        l:t["addr:street"]||t["addr:suburb"]||"",
+        p:ph||mob||"",
+        wc:wa||(waNum(mob)?mob:""),
+        wp:"",
+        em:t.email||t["contact:email"]||"",
+        ig:String(t.instagram||t["contact:instagram"]||"").replace(/^@/,""),
+        fb:t.facebook||t["contact:facebook"]||"",
+        web:t.website||t["contact:website"]||""
+      };
     }).filter(Boolean);
-    
-    OSMRES.sort((a,b)=>(b.p?1:0)-(a.p?1:0)||a.n.localeCompare(b.n));
+
+    OSMRES.sort((a,b)=>(b.p?1:0)-(a.p?1:0)||(b.wc?1:0)-(a.wc?1:0)||a.n.localeCompare(b.n));
     OSMRES=OSMRES.slice(0,300);
-    
+
     toast(OSMRES.length?OSMRES.length+" bisnis ditemukan":"Tidak ada hasil");
     drawAdd();
-    
-  } finally {
-    // Pastikan loader selalu hilang dan tombol kembali normal
-    if(loader) loader.hidden = true;
+  }finally{
+    if(loader)loader.hidden=true;
     if(btn){btn.disabled=false;btn.textContent="🔍 Scan"}
   }
 }
@@ -349,7 +360,7 @@ let ok=0,fail=0;const btn=document.querySelector('[data-a="oimport"]');if(btn){b
 toast("Memulai impor "+boxes.length+" lead...");
 for(let i=0; i<boxes.length; i++){
     const x=OSMRES[+boxes[i].dataset.osmI];if(!x)continue;
-    const l={n:x.n,t:x.t,l:x.l||"",r:reg,g:"",p:x.p||"",wc:"",wp:"",m:"Unknown",s:x.p?7:6,st:"Belum Dihubungi",nt:"",ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
+    const l={n:x.n,t:x.t,l:x.l||"",r:reg,g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:x.web?("Website: "+x.web):"",ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
     try{const id=await DATA.add(l);L[id]=l;ok++}catch(e){fail++}
     if(i < boxes.length - 1) toast(`Mengimpor ${i+1}/${boxes.length}...`);
 }
