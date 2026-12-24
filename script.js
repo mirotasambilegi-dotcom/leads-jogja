@@ -275,10 +275,18 @@ function drawSearchUI(){return '<div class="mut" style="padding:8px 10px;backgro
 +'<div class="lb">Jenis usaha (klik untuk pilih/hapus)<div class="chips" id="osmt" style="flex-wrap:wrap">'+OSM_TYPES.map(([k,l])=>'<button class="chip'+(OSMSEL.has(k)?" on":"")+'" data-a="ost" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>'
 +'<button class="b p" data-a="osearch" style="align-self:flex-start">🔍 Scan</button>'
 +'<div id="osres">'+OSMRESUI()+'</div>'}
-function OSMRESUI(){if(!OSMRES.length)return"";const known=new Set(Object.values(L).map(x=>x.n.toLowerCase().replace(/[^a-z0-9]/g,"")));
-let newc=0;const rows=OSMRES.map((x,i)=>{const key=x.n.toLowerCase().replace(/[^a-z0-9]/g,""),dup=known.has(key);if(!dup)newc++;
-return '<label class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:10px;align-items:flex-start"><input type="checkbox" data-osm-i="'+i+'"'+(dup?" disabled":"")+' style="width:auto;flex:0 0 auto;margin:3px 0 0"><div class="grow" style="font-size:13px"><b>'+esc(x.n)+'</b><div class="mut" style="margin-top:2px">'+esc(x.t)+(x.l?" · "+esc(x.l):"")+(x.dist!=null?" · 📍 "+x.dist.toFixed(1)+" km":"")+(x.p?" · 📞 "+esc(x.p):"")+(x.wc?" · 💬 WA "+esc(x.wc):"")+(x.ig?" · 📷 @"+esc(x.ig):"")+'</div></div>'+(dup?'<span class="tg">Sudah ada</span>':"")+'</label>'
-+'<div class="row" style="margin-top:10px"><button class="b" data-a="oall">Pilih semua baru</button><button class="b p grow" data-a="oimport">Impor terpilih</button></div>'}
+function OSMRESUI(){
+  if(!OSMRES.length)return "";
+  const known=new Set(Object.values(L).map(x=>x.n.toLowerCase().replace(/[^a-z0-9]/g,"")));
+  let newc=0;
+  const rows=OSMRES.map((x,i)=>{
+    const key=x.n.toLowerCase().replace(/[^a-z0-9]/g,""),dup=known.has(key);
+    if(!dup)newc++;
+    return '<label class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:10px;align-items:flex-start"><input type="checkbox" data-osm-i="'+i+'"'+(dup?" disabled":"")+' style="width:auto;flex:0 0 auto;margin:3px 0 0"><div class="grow" style="font-size:13px"><b>'+esc(x.n)+'</b><div class="mut" style="margin-top:2px">'+esc(x.t)+(x.l?" · "+esc(x.l):"")+(x.dist!=null?" · 📍 "+x.dist.toFixed(1)+" km":"")+(x.p?" · 📞 "+esc(x.p):"")+(x.wc?" · 💬 WA "+esc(x.wc):"")+(x.ig?" · 📷 @"+esc(x.ig):"")+'</div></div>'+(dup?'<span class="tg">Sudah ada</span>':"")+'</label>';
+  }).join("");
+  return '<div class="lb">Hasil ('+OSMRES.length+' bisnis, '+newc+' baru)<div style="max-height:340px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;background:var(--bg);margin-top:6px">'+rows+'</div></div>'
+  +'<div class="row" style="margin-top:10px"><button class="b" data-a="oall">Pilih semua baru</button><button class="b p grow" data-a="oimport">Impor terpilih</button></div>';
+}
 async function runOSMSearch(){
   const selR=document.querySelector('[data-s="r"]').value;
   const radM=+document.querySelector('[data-s="rad"]').value||10000;
@@ -375,12 +383,12 @@ async function runOSMSearch(){
 async function importOSM(){const dq=dailyGet();const remaining=DAILY_LIMIT-dq.count;
 if(remaining<=0)return toast("Kuota impor otomatis hari ini ("+DAILY_LIMIT+") sudah tercapai. Coba lagi besok.");
 const boxes=[...document.querySelectorAll('[data-osm-i]:checked')].slice(0,remaining);if(!boxes.length)return toast("Pilih dulu minimal satu");
-const r=document.querySelector('[data-s="r"]');const reg=r?r.value:"";if(!reg)return toast("Wilayah tidak diketahui");
+const r=document.querySelector('[data-s="r"]');const reg=r?r.value:"";
 let ok=0,fail=0;const btn=document.querySelector('[data-a="oimport"]');if(btn){btn.disabled=true;btn.textContent="Mengimpor…"}
 toast("Memulai impor "+boxes.length+" lead...");
 for(let i=0; i<boxes.length; i++){
     const x=OSMRES[+boxes[i].dataset.osmI];if(!x)continue;
-    const l={n:x.n,t:x.t,l:x.l||"",r:x.r||reg,g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:[x.web?"Website: "+x.web:"",(x.lat!=null?"Koordinat: "+x.lat.toFixed(5)+", "+x.lon.toFixed(5):"")].filter(Boolean).join(" · "),ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
+    const l={n:x.n,t:x.t,l:x.l||"",r:x.r||reg||"Kota Yogyakarta",,g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:[x.web?"Website: "+x.web:"",(x.lat!=null?"Koordinat: "+x.lat.toFixed(5)+", "+x.lon.toFixed(5):"")].filter(Boolean).join(" · "),ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
     try{const id=await DATA.add(l);L[id]=l;ok++}catch(e){fail++}
     if(i < boxes.length - 1) toast(`Mengimpor ${i+1}/${boxes.length}...`);
 }
@@ -415,6 +423,37 @@ else if(a==="osearch")runOSMSearch();
 else if(a==="oall"){document.querySelectorAll('[data-osm-i]:not(:disabled)').forEach(c=>c.checked=true)}
 else if(a==="oimport")importOSM();
 else if(a==="reload2"){closePanel();sync("Memuat…");DATA.reload()}});
+else if(a==="gmfill"){
+  const val=($("#gm-url")?.value||"").trim();
+  if(!val)return toast("Tempel link atau teks Google Maps dulu");
+  toast("Mengambil info dari Google Maps…");
+  fetch(API+"?resolve_maps="+encodeURIComponent(val))
+    .then(r=>r.json())
+    .then(j=>{
+      if(!j.ok)return toast(j.error||"Gagal membaca link");
+      ["n","t","l","r","p","wc","wp","ig","fb","em"].forEach(k=>{
+        if(!j[k])return;
+        const el=document.querySelector('[data-f="'+k+'"]');
+        if(el)el.value=j[k];
+      });
+      const nt=document.querySelector('[data-f="nt"]');
+      if(nt){
+        const extra=[];
+        if(j.url)extra.push("Maps: "+j.url);
+        if(j.web)extra.push("Web: "+j.web);
+        if(extra.length && !nt.value.includes(extra[0])) nt.value=(nt.value?nt.value+" | ":"")+extra.join(" | ");
+      }
+      const found=[];
+      if(j.p)found.push("Telepon");
+      if(j.wc)found.push("WA");
+      if(j.web)found.push("Website");
+      if(j.ig)found.push("IG");
+      if(j.fb)found.push("FB");
+      if(j.em)found.push("Email");
+      toast("Terisi: Nama"+(found.length?", "+found.join(", "):" (nomor/WA tidak tampil di Maps)"));
+    })
+    .catch(()=>toast("Gagal menghubungi server"));
+}
 document.addEventListener("input",e=>{if(e.target.dataset.g&&$("#pt"))$("#pt").value=ptxt()});
 const TM=["auto","light","dark"],TI={auto:"🌓",light:"☀️",dark:"🌙"},TN={auto:"otomatis",light:"terang",dark:"gelap"};
 let tm="auto";try{tm=localStorage.getItem("theme")||"auto"}catch(e){}
