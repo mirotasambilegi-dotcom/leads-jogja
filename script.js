@@ -1,6 +1,6 @@
 const ST=["Belum Dihubungi","Sudah Dihubungi","Tidak Bisa Dihubungi","Memikirkan (Manajemen)","Partner","Menolak","Not Fit for Now","Not Fit Ever","Tutup Permanen"],ST0=ST[0];
 const RD={"Kota Yogyakarta":"kota","Sleman":"sleman","Bantul":"bantul","Kulon Progo":"kulonprogo","Gunungkidul":"gunungkidul"};
-const API="https://script.google.com/macros/s/AKfycbyasdkrmpLFSRSSnem4pHrPP2mV8AzqDPIJzVy4VyY2z3HZQXHZeKvBOntq_E-N8eBN/exec",KEY="masaiya1234";
+const API="/api",KEY="";
 const IGNORE_REMIND=["Belum Dihubungi","Tidak Bisa Dihubungi","Partner","Menolak","Not Fit for Now","Not Fit Ever","Tutup Permanen"];
 const COL={st:"status",p:"phone",wc:"wa_cs",wp:"wa_pic",g:"group",em:"email",ig:"instagram",fb:"facebook",nt:"note",lc:"last_contacted",sp:"steps"};
 
@@ -109,12 +109,12 @@ function markSentOLD(id,pre){
 }
 function copy(t){try{return navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(e){return Promise.resolve(false)}}
 function vis(noStatus){const t=F.q.trim().toLowerCase();
-const a=Object.keys(L).map(id=>Object.assign({id},L[id])).filter(l=>(noStatus||!F.fs||l.st===F.fs)&&(!F.fr||l.r===F.fr)&&(!F.pr||prio(l.s)[1]===F.pr)&&(!t||(l.n+" "+l.t+" "+l.l+" "+(l.g||"")+" "+(l.nt||"")).toLowerCase().includes(t))&&(!F.gp||(F.gp==="has"?!!l.g:kin(l).some(x=>x.st==="Declined")))&&(!F.ct||(F.ct==="wa"?!!(waNum(l.wc)||waNum(l.wp)):F.ct==="np"?!(l.p||l.wc||l.wp):l.m==="Big management")));
+const a=Object.keys(L).map(id=>Object.assign({id},L[id])).filter(l=>(noStatus||!F.fs||l.st===F.fs)&&(!F.fr||l.r===F.fr)&&(!F.pr||prio(l.s)[1]===F.pr)&&(!t||(l.n+" "+l.t+" "+l.l+" "+(l.g||"")+" "+(l.nt||"")).toLowerCase().includes(t))&&(!F.gp||(F.gp==="has"?!!l.g:kin(l).some(x=>x.st==="Menolak")))&&(!F.ct||(F.ct==="wa"?!!(waNum(l.wc)||waNum(l.wp)):F.ct==="np"?!(l.p||l.wc||l.wp):l.m==="Big management")));
 const so={s:(a,b)=>b.s-a.s||a.n.localeCompare(b.n),n:(a,b)=>a.n.localeCompare(b.n),r:(a,b)=>a.r.localeCompare(b.r)||b.s-a.s,t:(a,b)=>ST.indexOf(a.st)-ST.indexOf(b.st)||b.s-a.s}[F.so];return a.sort(so)}
 const gk=x=>String(x||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function kin(l){const k=gk(l.g);return k?Object.keys(L).filter(i=>i!==l.id&&gk(L[i].g)===k).map(i=>Object.assign({id:i},L[i])):[]}
 function card(l){
-  const bad=kin(l).filter(x=>x.st==="Declined");
+  const bad=kin(l).filter(x=>x.st==="Menolak");
   const si=Math.max(0,ST.indexOf(l.st)),pr=prio(l.s),w=waNum(l.wc),w2=waNum(l.wp),id=esc(l.id);
   
   const tplIdx = CARD_TPL[l.id] !== undefined ? CARD_TPL[l.id] : pi;
@@ -154,7 +154,7 @@ $("#cnt").textContent=loaded?(n?v.length+" dari "+n+" lead":"0 lead"):"Memuat…
 if(!loaded){o.innerHTML=err?'<div class="empty">'+esc(err)+'</div>':'<div class="grid">'+'<div class="sk"></div>'.repeat(6)+'</div>';return}
 if(!n){o.innerHTML='<div class="empty">Belum ada data lead.<br><span class="mut">Klik ＋ Lead untuk mulai menambah.</span></div>';return}
 if(!v.length){o.innerHTML='<div class="empty">Tidak ada lead yang cocok.<br><button class="b" data-a="clr" style="margin-top:14px">Hapus filter</button></div>';return}
-if(view==="cards"){o.innerHTML='<div class="grid">'+v.map(card).join("")+'</div>';return}
+if(view==="cards"){o.innerHTML='<div class="grid">'+v.slice(0,LIMIT).map(card).join("")+'</div>'+(v.length>LIMIT?'<button class="b" id="more" style="margin:16px auto;display:flex">Tampilkan lagi ('+(v.length-LIMIT)+')</button>':"");return}
 o.innerHTML='<div class="mut" style="margin-bottom:8px">Seret kartu ke kolom status untuk mengubahnya.</div><div class="board">'+ST.map((s,i)=>{const c=v.filter(l=>l.st===s);return'<div class="col s'+i+'" data-s="'+s+'"><h3><span>'+s+'</span><span class="mut">'+c.length+'</span></h3>'+c.map(l=>'<div class="mini" draggable="true" data-id="'+esc(l.id)+'" data-a="open"><b>'+esc(l.n)+'</b><span class="mut">'+esc(l.l)+' · '+esc(l.s)+'</span></div>').join("")+'</div>'}).join("")+'</div>'}
 
 function drawPanel(){
@@ -177,7 +177,7 @@ function drawPanel(){
   +'<div class="row"><button class="b" data-a="cp">Salin</button><button class="b" data-a="etpl">✎ Edit template</button><button class="b p" data-a="go">Buka & kirim '+lab[ch]+' →</button></div>'+((ch==="ig"||ch==="fb")?'<div class="mut">Instagram dan Facebook tidak bisa diisi otomatis: pesan disalin, lalu tempel di DM.</div>':"");
   const m=$("#mt"),u=()=>$("#cc").textContent=m.value.length+" karakter";m.oninput=u;u()
 }
-function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+x.st+"</button>").join("")+"</div>":"")}
+function kinHtml(l){const k=kin(Object.assign({id:P},l));return'<div class="mut">🏢 Satu grup ('+(k.length+1)+' usaha)'+(k.length?":":"")+'</div>'+(k.length?'<div class="chips" style="flex-wrap:wrap">'+k.map(x=>'<button class="chip s'+Math.max(0,ST.indexOf(x.st))+'" data-a="open" data-id="'+esc(x.id)+'">'+esc(x.n)+" · "+esc(x.st)+"</button>").join("")+"</div>":"")}
 function openPanel(id){tp(false);A=false;TE=false;P=id;$("#ov").hidden=false;drawPanel()}
 function closePanel(){P=null;A=false;TE=false;$("#ov").hidden=true}
 function step(d){const ids=vis().map(x=>x.id),i=ids.indexOf(P)+d;if(ids[i])openPanel(ids[i])}
@@ -186,7 +186,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(e.
 if(a==="open")openPanel(id);else if(a==="x")closePanel();else if(a==="prev")step(-1);else if(a==="next")step(1);
 else if(a==="fs"){F.fs=t.dataset.s;render()}else if(a==="clr"){Object.assign(F,{q:"",fs:"",fr:"",pr:"",ct:"",gp:""});["q","fr","pr","ct","gp"].forEach(k=>$("#"+k).value="");render()}
 else if(a==="tab"){ch=t.dataset.c;drawPanel()}
-else if(a==="sent"){const l=L[id],c=t.dataset.ch;if(c==="ig"||c==="fb"){copy(body(l,pi));markSent(id,"Pesan disalin, tempel di DM. ")||toast("Pesan disalin, tempel di DM")}else markSent(id)}
+else if(a==="sent"){const l=L[id],c=t.dataset.ch;if(c==="ig"||c==="fb"){copy(body(l,CARD_TPL[id]!==undefined?CARD_TPL[id]:pi));markSent(id,"Pesan disalin, tempel di DM. ")||toast("Pesan disalin, tempel di DM")}else markSent(id)}
 else if(a==="cp"){const m=$("#mt").value;copy(ch==="em"?$("#sj").value+"\n\n"+m:m).then(k=>{if(k)toast("Disalin");else{$("#mt").select();toast("Tekan Ctrl+C untuk menyalin")}})}
 else if(a==="go"){const l=L[P],txt=$("#mt").value,h=link(l,ch,txt);if(!h){toast("Isi kontak "+({wc:"WhatsApp CS",wp:"WhatsApp PIC",ig:"Instagram",fb:"Facebook",em:"email"})[ch]+" dulu");const k=({wc:"wc",wp:"wp",ig:"ig",fb:"fb",em:"em"})[ch],i=$('[data-k="'+k+'"]');if(i)i.focus();return}
 const go=ch==="em"?"mailto:"+l.em.trim()+"?subject="+encodeURIComponent($("#sj").value)+"&body="+encodeURIComponent(txt):h;if(ch==="ig"||ch==="fb")copy(txt);window.open(go,"_blank","noopener");markSent(P,(ch==="ig"||ch==="fb")?"Pesan disalin. ":"")}
@@ -493,3 +493,6 @@ window.addEventListener("scroll",()=>{
   else if(y<lastY-4 || y<80)bar.classList.remove("hide");
   lastY=y;
 },{passive:true});
+
+let LIMIT=30;
+document.addEventListener("click",e=>{if(e.target.id==="more"){LIMIT+=30;render()}});
