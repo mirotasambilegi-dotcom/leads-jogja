@@ -41,6 +41,10 @@ let REMINDER_DAYS=999999;
 const REG=Object.keys(RD);
 const REG_COORD={"Kota Yogyakarta":{lat:-7.7956,lon:110.3695},"Sleman":{lat:-7.7167,lon:110.3556},"Bantul":{lat:-7.8886,lon:110.3289},"Kulon Progo":{lat:-7.8261,lon:110.1631},"Gunungkidul":{lat:-7.9667,lon:110.6}};
 const OSM_TYPES=[["amenity=cafe","Café / coffee shop",true],["amenity=restaurant","Restoran",true],["amenity=fast_food","Fast food",false],["amenity=bar","Bar",false],["amenity=pub","Pub",false],["amenity=ice_cream","Kedai es krim",false],["shop=bakery","Bakery / toko roti",true],["shop=confectionery","Toko kue",false],["shop=pastry","Pastry shop",false],["shop=coffee","Toko kopi",false],["tourism=hotel","Hotel",true],["tourism=guest_house","Guest house",false],["tourism=resort","Resort",false]];
+const SF={r:"",rad:"10000",ctr:"",bnd:true};
+const REG_OSM={"Kota Yogyakarta":"Kota Yogyakarta","Sleman":"Kabupaten Sleman","Bantul":"Kabupaten Bantul","Kulon Progo":"Kabupaten Kulon Progo","Gunungkidul":"Kabupaten Gunungkidul"};
+function parseLatLon(txt){if(!txt)return null;const m=txt.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||txt.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||txt.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);return m?{lat:+m[1],lon:+m[2]}:null}
+const hav=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180;const dLa=r(c-a),dLo=r(d-b);const h=Math.sin(dLa/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 let OSMSEL=new Set(["amenity=cafe","amenity=restaurant","shop=bakery","tourism=hotel"]),OSMRES=[];
 const DAILY_LIMIT=50;
 function dailyGet(){try{const d=JSON.parse(localStorage.getItem("dailyImport")||"{}");const today=new Date().toISOString().slice(0,10);if(d.date!==today)return{date:today,count:0};return{date:today,count:Number(d.count)||0}}catch(e){return{date:new Date().toISOString().slice(0,10),count:0}}}
@@ -264,87 +268,103 @@ const l={n,t:g("t"),l:g("l"),r,g:g("g"),p:g("p"),wc:g("wc"),wp:g("wp"),m:g("m")|
 sync("Menyimpan…");DATA.add(l).then(id=>{L[id]=l;sync("Tersambung ✓");render();toast("Lead ditambahkan");openPanel(id)},()=>{sync("Gagal menyimpan");toast("Gagal menambah lead")})}
 function drawSearchUI(){return '<div class="mut" style="padding:8px 10px;background:color-mix(in srgb,var(--ac) 8%,var(--card));border-radius:10px;border:1px solid color-mix(in srgb,var(--ac) 20%,var(--bd))">Cari bisnis otomatis lewat OpenStreetMap (gratis, tanpa API key).</div>'
 +'<div class="mut" style="margin-bottom:6px">Sisa kuota impor otomatis hari ini: <b>'+(DAILY_LIMIT-dailyGet().count)+' / '+DAILY_LIMIT+'</b></div>'
-+'<div class="f2"><label>Wilayah<select data-s="r"><option value="">Pilih wilayah…</option>'+REG.map(r=>"<option>"+r+"</option>").join("")+'</select></label>'
-+'<label>Radius<select data-s="rad"><option value="5000">5 km</option><option value="10000" selected>10 km</option><option value="15000">15 km</option><option value="20000">20 km</option><option value="30000">30 km</option></select></label></div>'
++'<div class="f2"><label>Wilayah<select data-s="r"><option value="">Pilih wilayah…</option>'+REG.map(r=>"<option"+(SF.r===r?" selected":"")+">"+r+"</option>").join("")+'</select></label>'
++'<label>Radius<select data-s="rad">'+[["2000","2 km"],["5000","5 km"],["10000","10 km"],["15000","15 km"],["20000","20 km"],["30000","30 km"]].map(([v,l])=>'<option value="'+v+'"'+(SF.rad===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label></div>'
++'<label class="lb">📍 Titik pusat (opsional)<input data-s="ctr" value="'+esc(SF.ctr)+'" placeholder="Tempel link Google Maps atau ketik lat,lon (mis. -7.7828,110.3671)"></label>'
++'<label class="row" style="gap:8px;align-items:center;font-size:12.5px;color:var(--mut)"><input type="checkbox" data-s="bnd" style="width:auto"'+(SF.bnd?" checked":"")+'> Batasi hanya di dalam batas wilayah (akurat, mengikuti batas kabupaten/kota asli di OSM)</label>'
 +'<div class="lb">Jenis usaha (klik untuk pilih/hapus)<div class="chips" id="osmt" style="flex-wrap:wrap">'+OSM_TYPES.map(([k,l])=>'<button class="chip'+(OSMSEL.has(k)?" on":"")+'" data-a="ost" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>'
 +'<button class="b p" data-a="osearch" style="align-self:flex-start">🔍 Scan</button>'
 +'<div id="osres">'+OSMRESUI()+'</div>'}
 function OSMRESUI(){if(!OSMRES.length)return"";const known=new Set(Object.values(L).map(x=>x.n.toLowerCase().replace(/[^a-z0-9]/g,"")));
 let newc=0;const rows=OSMRES.map((x,i)=>{const key=x.n.toLowerCase().replace(/[^a-z0-9]/g,""),dup=known.has(key);if(!dup)newc++;
-return '<label class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:10px;align-items:flex-start"><input type="checkbox" data-osm-i="'+i+'"'+(dup?" disabled":"")+' style="width:auto;flex:0 0 auto;margin:3px 0 0"><div class="grow" style="font-size:13px"><b>'+esc(x.n)+'</b><div class="mut" style="margin-top:2px">'+esc(x.t)+(x.l?" · "+esc(x.l):"")+(x.p?" · 📞 "+esc(x.p):"")+(x.ig?" · 📷 @"+esc(x.ig):"")+'</div></div>'+(dup?'<span class="tg">Sudah ada</span>':"")+'</label>'
+return '<label class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);gap:10px;align-items:flex-start"><input type="checkbox" data-osm-i="'+i+'"'+(dup?" disabled":"")+' style="width:auto;flex:0 0 auto;margin:3px 0 0"><div class="grow" style="font-size:13px"><b>'+esc(x.n)+'</b><div class="mut" style="margin-top:2px">'+esc(x.t)+(x.l?" · "+esc(x.l):"")+(x.dist!=null?" · 📍 "+x.dist.toFixed(1)+" km":"")+(x.p?" · 📞 "+esc(x.p):"")+(x.wc?" · 💬 WA "+esc(x.wc):"")+(x.ig?" · 📷 @"+esc(x.ig):"")+'</div></div>'+(dup?'<span class="tg">Sudah ada</span>':"")+'</label>'
 +'<div class="row" style="margin-top:10px"><button class="b" data-a="oall">Pilih semua baru</button><button class="b p grow" data-a="oimport">Impor terpilih</button></div>'}
 async function runOSMSearch(){
-  const r=document.querySelector('[data-s="r"]').value;
-  if(!r)return toast("Pilih wilayah dulu");
+  const selR=document.querySelector('[data-s="r"]').value;
+  const radM=+document.querySelector('[data-s="rad"]').value||10000;
+  const ctrTxt=(document.querySelector('[data-s="ctr"]')?.value||"").trim();
+  const useBnd=document.querySelector('[data-s="bnd"]')?.checked;
+  SF.r=selR;SF.rad=String(radM);SF.ctr=ctrTxt;SF.bnd=!!useBnd;
+
   if(!OSMSEL.size)return toast("Pilih minimal satu jenis usaha");
-  const c=REG_COORD[r];
-  if(!c)return toast("Wilayah tidak dikenali");
-  const rad=+document.querySelector('[data-s="rad"]').value||10000;
+  if(useBnd && !selR)return toast("Pilih wilayah dulu (atau matikan centang batas wilayah)");
+  if(!useBnd && !ctrTxt && !selR)return toast("Pilih wilayah atau isi titik pusat");
+
+  let ctr=parseLatLon(ctrTxt);
+  if(!ctr && ctrTxt){
+    try{
+      const rr=await fetch(API+"?resolve_coords="+encodeURIComponent(ctrTxt));
+      const j=await rr.json();
+      if(j&&j.lat)ctr={lat:j.lat,lon:j.lon};
+      else return toast("Tidak bisa membaca koordinat dari link itu");
+    }catch(e){return toast("Gagal membaca link koordinat")}
+  }
+  if(!ctr && !useBnd && selR)ctr=REG_COORD[selR];
 
   const loader=document.getElementById("loader");
   if(loader)loader.hidden=false;
   const btn=document.querySelector('[data-a="osearch"]');
   if(btn){btn.disabled=true;btn.textContent="Scanning..."}
-  await new Promise(res=>setTimeout(res,500));
+  await new Promise(r=>setTimeout(r,400));
 
   try{
-    const around='(around:'+rad+','+c.lat+','+c.lon+')';
-    const parts=[];
-    OSMSEL.forEach(t=>{
-      const kv=t.split("=");
-      parts.push('  node["'+kv[0]+'"="'+kv[1]+'"]'+around+';');
-      parts.push('  way["'+kv[0]+'"="'+kv[1]+'"]'+around+';');
-    });
-    const q='[out:json][timeout:25];\n(\n'+parts.join("\n")+'\n);\nout tags center;';
+    const build=(suffix)=>{
+      const parts=[];
+      OSMSEL.forEach(t=>{const kv=t.split("=");parts.push('  node["'+kv[0]+'"="'+kv[1]+'"]'+suffix+';');parts.push('  way["'+kv[0]+'"="'+kv[1]+'"]'+suffix+';');});
+      return parts.join("\n");
+    };
+    let q;
+    if(useBnd && selR){
+      const areaName=REG_OSM[selR]||selR;
+      q='[out:json][timeout:30];\narea["name"="'+areaName+'"]["boundary"="administrative"]->.a;\n(\n'+build("(area.a)")+'\n);\nout tags center;';
+    }else{
+      q='[out:json][timeout:30];\n(\n'+build('(around:'+radM+','+ctr.lat+','+ctr.lon+')')+'\n);\nout tags center;';
+    }
 
     let data=null,lastErr="";
     try{
-      const rr=await fetch(API+"?osm=1",{
-        method:"POST",
-        headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body:q
-      });
+      const rr=await fetch(API+"?osm=1",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:q});
       if(!rr.ok)throw new Error("HTTP "+rr.status);
       data=await rr.json();
       if(data.error)throw new Error(data.error);
-    }catch(e){ lastErr=e.message||"gagal" }
+    }catch(e){lastErr=e.message||"gagal"}
 
-    if(!data||!data.elements){
-      OSMRES=[];
-      toast("Gagal mencari: "+lastErr);
-      drawAdd();
-      return;
+    // Fallback: batas wilayah tidak ditemukan di OSM -> radius dari pusat wilayah
+    if(useBnd && selR && data && data.elements && !data.elements.length){
+      const cc=ctr||REG_COORD[selR];
+      const q2='[out:json][timeout:30];\n(\n'+build('(around:'+Math.max(radM,15000)+','+cc.lat+','+cc.lon+')')+'\n);\nout tags center;';
+      try{
+        const rr2=await fetch(API+"?osm=1",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:q2});
+        if(rr2.ok){const d2=await rr2.json();if(d2&&d2.elements&&d2.elements.length){data=d2;toast("Batas wilayah tidak terbaca di OSM — memakai radius dari pusat wilayah")}}
+      }catch(e){}
     }
 
+    if(!data||!data.elements){OSMRES=[];toast("Gagal mencari: "+lastErr);drawAdd();return}
+
     const seen=new Set();
-    OSMRES=data.elements.map(e=>{
-      const t=e.tags||{};
-      const n=(t.name||"").trim();
-      if(!n)return null;
-      const key=n.toLowerCase().replace(/[^a-z0-9]/g,"");
-      if(seen.has(key))return null;
-      seen.add(key);
+    let arr=data.elements.map(e=>{
+      const t=e.tags||{};const n=(t.name||"").trim();if(!n)return null;
+      const key=n.toLowerCase().replace(/[^a-z0-9]/g,"");if(seen.has(key))return null;seen.add(key);
+      const lat=e.lat??e.center?.lat, lon=e.lon??e.center?.lon;
       const ty=t.amenity||t.shop||t.tourism||"";
       const ph=t.phone||t["contact:phone"]||"";
       const mob=t.mobile||t["contact:mobile"]||"";
       const wa=t["contact:whatsapp"]||t.whatsapp||"";
-      return {
-        n,
-        t:ty.replace(/_/g," "),
-        l:t["addr:street"]||t["addr:suburb"]||"",
-        p:ph||mob||"",
-        wc:wa||(waNum(mob)?mob:""),
-        wp:"",
-        em:t.email||t["contact:email"]||"",
-        ig:String(t.instagram||t["contact:instagram"]||"").replace(/^@/,""),
-        fb:t.facebook||t["contact:facebook"]||"",
-        web:t.website||t["contact:website"]||""
-      };
+      let r=selR||"";
+      if(!r && lat!=null){let best="",min=Infinity;for(const [rn,rc] of Object.entries(REG_COORD)){const d=(lat-rc.lat)**2+(lon-rc.lon)**2;if(d<min){min=d;best=rn}}r=best}
+      const dist=(ctr&&lat!=null)?hav(ctr.lat,ctr.lon,lat,lon):null;
+      return {n,t:ty.replace(/_/g," "),l:t["addr:street"]||t["addr:suburb"]||"",p:ph||mob||"",wc:wa||(waNum(mob)?mob:""),wp:"",em:t.email||t["contact:email"]||"",ig:String(t.instagram||t["contact:instagram"]||"").replace(/^@/,""),fb:t.facebook||t["contact:facebook"]||"",web:t.website||t["contact:website"]||"",lat,lon,r,dist};
     }).filter(Boolean);
 
-    OSMRES.sort((a,b)=>(b.p?1:0)-(a.p?1:0)||(b.wc?1:0)-(a.wc?1:0)||a.n.localeCompare(b.n));
-    OSMRES=OSMRES.slice(0,300);
-
+    if(useBnd && ctr){
+      arr=arr.filter(x=>x.dist!=null && x.dist<=radM/1000);
+      arr.sort((a,b)=>a.dist-b.dist);
+    }else if(useBnd){
+      arr.sort((a,b)=>(b.p?1:0)-(a.p?1:0)||a.n.localeCompare(b.n));
+    }else{
+      arr.sort((a,b)=>(a.dist??9e9)-(b.dist??9e9)||a.n.localeCompare(b.n));
+    }
+    OSMRES=arr.slice(0,300);
     toast(OSMRES.length?OSMRES.length+" bisnis ditemukan":"Tidak ada hasil");
     drawAdd();
   }finally{
@@ -360,7 +380,7 @@ let ok=0,fail=0;const btn=document.querySelector('[data-a="oimport"]');if(btn){b
 toast("Memulai impor "+boxes.length+" lead...");
 for(let i=0; i<boxes.length; i++){
     const x=OSMRES[+boxes[i].dataset.osmI];if(!x)continue;
-    const l={n:x.n,t:x.t,l:x.l||"",r:reg,g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:x.web?("Website: "+x.web):"",ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
+    const l={n:x.n,t:x.t,l:x.l||"",r:x.r||reg,g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:[x.web?"Website: "+x.web:"",(x.lat!=null?"Koordinat: "+x.lat.toFixed(5)+", "+x.lon.toFixed(5):"")].filter(Boolean).join(" · "),ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
     try{const id=await DATA.add(l);L[id]=l;ok++}catch(e){fail++}
     if(i < boxes.length - 1) toast(`Mengimpor ${i+1}/${boxes.length}...`);
 }
