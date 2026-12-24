@@ -553,3 +553,4 @@ select.st:focus{
 .sp.on{background:var(--c,var(--ac));color:var(--c-fg,#fff);border-color:transparent;font-weight:600}
 .sp small{opacity:.8;font-weight:400}
 .tg.rm{background:var(--ac);color:#fff;font-weight:700}
+@media(pointer:coarse){.sp{min-height:44px}}
