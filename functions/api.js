@@ -217,7 +217,23 @@ async function nominatimReverse(lat, lon) {
     return {};
   }
 }
-
+async function resolveCoords(input) {
+  const raw = String(input || "").trim();
+  const parse = (s) => {
+    const m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
+      || s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
+      || s.match(/(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/);
+    return m ? { lat: parseFloat(m[1]), lon: parseFloat(m[2]) } : null;
+  };
+  let c = parse(raw);
+  if (c) return { ok: true, ...c };
+  const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+  if (!urlMatch) return { ok: false, error: "Tidak ada koordinat/link" };
+  const page = await fetchText(urlMatch[0], { timeout: 9000 });
+  c = parse(page.url || "") || parse(page.text || "");
+  if (c) return { ok: true, ...c };
+  return { ok: false, error: "Koordinat tidak ditemukan di link" };
+}
 async function resolveMaps(input) {
   const rawInput = String(input || "").trim();
   if (!rawInput) return { ok: false, error: "Link kosong" };
@@ -347,6 +363,11 @@ export async function onRequest(context) {
     return proxyOverpass(request);
   }
 
+  if (urlObj.searchParams.has("resolve_coords")) {
+    const res = await resolveCoords(urlObj.searchParams.get("resolve_coords"));
+    return jsonRes(res, res.ok ? 200 : 400);
+  }
+  
   if (urlObj.searchParams.has("resolve_maps")) {
     const res = await resolveMaps(urlObj.searchParams.get("resolve_maps"));
     return jsonRes(res, res.ok ? 200 : 400);
