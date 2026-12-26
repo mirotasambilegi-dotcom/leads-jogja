@@ -388,7 +388,7 @@ let ok=0,fail=0;const btn=document.querySelector('[data-a="oimport"]');if(btn){b
 toast("Memulai impor "+boxes.length+" lead...");
 for(let i=0; i<boxes.length; i++){
     const x=OSMRES[+boxes[i].dataset.osmI];if(!x)continue;
-    const l={n:x.n,t:x.t,l:x.l||"",r:x.r||reg||"Kota Yogyakarta",,g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:[x.web?"Website: "+x.web:"",(x.lat!=null?"Koordinat: "+x.lat.toFixed(5)+", "+x.lon.toFixed(5):"")].filter(Boolean).join(" · "),ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
+    const l={n:x.n,t:x.t,l:x.l||"",r:x.r||reg||"Kota Yogyakarta",g:"",p:x.p||"",wc:x.wc||"",wp:x.wp||"",m:"Unknown",s:(x.wc||waNum(x.p))?7:6,st:"Belum Dihubungi",nt:[x.web?"Website: "+x.web:"",(x.lat!=null?"Koordinat: "+x.lat.toFixed(5)+", "+x.lon.toFixed(5):"")].filter(Boolean).join(" · "),ig:x.ig||"",fb:x.fb||"",em:x.em||"",lc:""};
     try{const id=await DATA.add(l);L[id]=l;ok++}catch(e){fail++}
     if(i < boxes.length - 1) toast(`Mengimpor ${i+1}/${boxes.length}...`);
 }
@@ -422,7 +422,7 @@ else if(a==="ost"){const v=t.dataset.v;if(OSMSEL.has(v))OSMSEL.delete(v);else OS
 else if(a==="osearch")runOSMSearch();
 else if(a==="oall"){document.querySelectorAll('[data-osm-i]:not(:disabled)').forEach(c=>c.checked=true)}
 else if(a==="oimport")importOSM();
-else if(a==="reload2"){closePanel();sync("Memuat…");DATA.reload()}});
+else if(a==="reload2"){closePanel();sync("Memuat…");DATA.reload()}
 else if(a==="gmfill"){
   const val=($("#gm-url")?.value||"").trim();
   if(!val)return toast("Tempel link atau teks Google Maps dulu");
@@ -454,6 +454,7 @@ else if(a==="gmfill"){
     })
     .catch(()=>toast("Gagal menghubungi server"));
 }
+});
 document.addEventListener("input",e=>{if(e.target.dataset.g&&$("#pt"))$("#pt").value=ptxt()});
 const TM=["auto","light","dark"],TI={auto:"🌓",light:"☀️",dark:"🌙"},TN={auto:"otomatis",light:"terang",dark:"gelap"};
 let tm="auto";try{tm=localStorage.getItem("theme")||"auto"}catch(e){}
