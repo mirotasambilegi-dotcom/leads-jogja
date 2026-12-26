@@ -246,7 +246,7 @@ async function resolveCoords(input) {
 function regionFromText(a) {
   const t = String(a || "").toLowerCase().replace(/gunung kidul/g, "gunungkidul");
   return ["Sleman", "Bantul", "Kulon Progo", "Gunungkidul"].find(k => t.includes(k.toLowerCase()))
-    || (t.includes("kota yogyakarta") ? "Kota Yogyakarta" : "");
+    || (/kota yogyakarta|yogyakarta city/.test(t) ? "Kota Yogyakarta" : "");
 }
 
 // Cari koordinat dari nama; hanya dipakai bila hasilnya tepat satu (hindari salah cabang)
@@ -277,6 +277,11 @@ async function resolveMaps(input) {
 
   const page = await fetchText(firstUrl, { timeout: 10000 });
   if (page.url) finalUrl = page.url;
+  // Google memblokir server (halaman "sorry"): alamat aslinya ada di parameter continue
+  try {
+    const u = new URL(finalUrl);
+    if (u.pathname.startsWith("/sorry")) finalUrl = u.searchParams.get("continue") || firstUrl;
+  } catch {}
   if (page.ok && page.text) html = page.text;
 
   let name = shareName;
@@ -292,7 +297,7 @@ async function resolveMaps(input) {
   // Link dari HP sering berisi "Nama, Jalan, Kecamatan, ..." di parameter q
   let addr = "";
   const parts = name.split(",").map(x => x.trim()).filter(Boolean);
-  if (parts.length > 1) { name = parts[0]; addr = parts.slice(1).join(", "); }
+  if (parts.length > 1) { name = parts[0]; addr = parts.slice(1).filter(x => !/regency|kabupaten|^kota |yogyakarta|indonesia/i.test(x)).join(", "); }
 
   let lat = null, lon = null;
   let cm = finalUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
@@ -373,12 +378,12 @@ async function resolveMaps(input) {
     n: name || "",
     t: type || "",
     l: l || (lat ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : ""),
-    r: regionFromText(shareAddr || addr) || rev.r || guessRegion(lat, lon) || "",
+    r: regionFromText(shareAddr || parts.slice(1).join(", ")) || rev.r || guessRegion(lat, lon) || "",
     p, wc, wp,
     web: web || "",
     ig, fb, em,
     lat, lon,
-    url: finalUrl
+    url: firstUrl
   };
 }
 
