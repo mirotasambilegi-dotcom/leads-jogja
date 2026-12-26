@@ -554,3 +554,13 @@ select.st:focus{
 .sp small{opacity:.8;font-weight:400}
 .tg.rm{background:var(--ac);color:#fff;font-weight:700}
 @media(pointer:coarse){.sp{min-height:44px}}
+
+.nm,.mut{overflow-wrap:anywhere}
+.pn{padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+@media(max-width:560px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .card select.st,.pn select.st,.card .tpl-btn{font-size:16px}
+  .pn{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  .ib{width:44px;height:44px}
+  .chip,.tpl-chip,.seg button,.acts .b{min-height:44px}
+}
