@@ -1,6 +1,6 @@
 // Halaman login untuk seluruh situs (termasuk /api) + header keamanan.
 const DAYS = 30;
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; script-src 'self' 'sha256-fkPkoMcQreNM92TJAHPd112vZwb/P6bWeRGkLqJ8Hqw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 const enc = new TextEncoder();
 async function sign(msg, secret) {
@@ -33,15 +33,18 @@ form{width:min(320px,calc(100% - 40px));display:flex;flex-direction:column;gap:1
 h1{margin:0;font:600 28px Georgia,serif}
 input,button{font:inherit;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #8884}
 button{background:#C6381D;color:#fff;border:0;font-weight:600;cursor:pointer}
+.s{display:flex;align-items:center;gap:10px;min-height:44px}
+.s input{width:20px;height:20px;min-height:0;margin:0}
 p{margin:0;color:#E8482A}
 </style></head><body>
 <form method="post" action="/login">
 <h1>Lead di Jogja</h1>
 <label for="p">Kata sandi</label>
-<input id="p" name="password" type="password" autocomplete="current-password" required autofocus>
+<input id="p" name="password" type="password" autocomplete="current-password" required autofocus autocapitalize="none" autocorrect="off" spellcheck="false">
+<label class="s"><input id="s" type="checkbox">Tampilkan kata sandi</label>
 ${msg ? `<p role="alert">${msg}</p>` : ""}
 <button>Masuk</button>
-</form></body></html>`, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+</form><script>document.getElementById('s').onchange=function(){document.getElementById('p').type=this.checked?'text':'password'}</script></body></html>`, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
 const redirect = cookie => new Response(null, { status: 303, headers: { Location: "/", "Set-Cookie": cookie } });
 const cookie = (value, age) => `sesi=${value}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
