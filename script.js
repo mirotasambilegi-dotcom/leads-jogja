@@ -248,6 +248,7 @@ $("#pn").innerHTML='<div class="ph"><div class="grow"><b>'+(at==="s"?"🤖 Cari 
 '<div class="mut" style="padding:10px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;display:flex;flex-direction:column;gap:8px">'
 +'<label>📍 Tempel Link / Teks Google Maps<input id="gm-url" placeholder="https://maps.app.goo.gl/... atau https://maps.google.com/..."></label>'
 +'<button class="b" type="button" data-a="gmfill" style="align-self:flex-start">✨ Ambil Info dari Maps</button>'
++'<button class="b" type="button" data-a="cari" style="align-self:flex-start">🔎 Cari kontak</button>'
 +'</div>'
 +'<div class="f2">'+fl("n","Nama bisnis *","Nama usaha")+fl("t","Tipe","Café, resto, bakery…")+fl("l","Lokasi / kecamatan","Condongcatur")
 +'<label>Wilayah *<select data-f="r"><option value="">Pilih…</option>'+REG.map(r=>"<option>"+r+"</option>").join("")+'</select></label>'
@@ -423,6 +424,11 @@ else if(a==="osearch")runOSMSearch();
 else if(a==="oall"){document.querySelectorAll('[data-osm-i]:not(:disabled)').forEach(c=>c.checked=true)}
 else if(a==="oimport")importOSM();
 else if(a==="reload2"){closePanel();sync("Memuat…");DATA.reload()}
+else if(a==="cari"){
+  const n=($('[data-f="n"]')?.value||"").trim();
+  if(!n)return toast("Isi nama bisnis dulu");
+  window.open("https://www.google.com/search?q="+encodeURIComponent(n+" Yogyakarta Instagram WhatsApp"),"_blank","noopener");
+}
 else if(a==="gmfill"){
   const val=($("#gm-url")?.value||"").trim();
   if(!val)return toast("Tempel link atau teks Google Maps dulu");
