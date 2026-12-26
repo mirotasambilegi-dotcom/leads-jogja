@@ -13,8 +13,7 @@ const jsonRes = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
     status,
     headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": "*"
+      "Content-Type": "application/json; charset=utf-8"
     }
   });
 
@@ -217,6 +216,14 @@ async function nominatimReverse(lat, lon) {
     return {};
   }
 }
+// Hanya link Google Maps yang boleh dibuka server
+function isMapsUrl(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === "https:" && /^(maps\.app\.goo\.gl|goo\.gl|share\.google|((www|maps)\.)?google\.(com|co\.id))$/.test(x.hostname);
+  } catch { return false; }
+}
+
 async function resolveCoords(input) {
   const raw = String(input || "").trim();
   const parse = (s) => {
@@ -229,6 +236,7 @@ async function resolveCoords(input) {
   if (c) return { ok: true, ...c };
   const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
   if (!urlMatch) return { ok: false, error: "Tidak ada koordinat/link" };
+  if (!isMapsUrl(urlMatch[0])) return { ok: false, error: "Hanya link Google Maps" };
   const page = await fetchText(urlMatch[0], { timeout: 9000 });
   c = parse(page.url || "") || parse(page.text || "");
   if (c) return { ok: true, ...c };
@@ -246,6 +254,7 @@ async function resolveMaps(input) {
   const shareAddr = (lines[1] && !/^https?:\/\//i.test(lines[1])) ? lines[1] : "";
 
   const firstUrl = urlMatch[0];
+  if (!isMapsUrl(firstUrl)) return { ok: false, error: "Hanya link Google Maps" };
   let finalUrl = firstUrl;
   let html = "";
 
@@ -399,6 +408,6 @@ export async function onRequest(context) {
   const text = await response.text();
   return new Response(text, {
     status: response.status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }
+    headers: { "Content-Type": "application/json; charset=utf-8" }
   });
 }
