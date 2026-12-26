@@ -242,6 +242,23 @@ async function resolveCoords(input) {
   if (c) return { ok: true, ...c };
   return { ok: false, error: "Koordinat tidak ditemukan di link" };
 }
+// Wilayah dari teks alamat
+function regionFromText(a) {
+  const t = String(a || "").toLowerCase().replace(/gunung kidul/g, "gunungkidul");
+  return ["Sleman", "Bantul", "Kulon Progo", "Gunungkidul"].find(k => t.includes(k.toLowerCase()))
+    || (t.includes("kota yogyakarta") ? "Kota Yogyakarta" : "");
+}
+
+// Cari koordinat dari nama; hanya dipakai bila hasilnya tepat satu (hindari salah cabang)
+async function nominatimSearch(name) {
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=2&bounded=1&viewbox=110.0,-7.5,110.85,-8.21&q=" + encodeURIComponent(name);
+  const r = await fetchText(url, { timeout: 8000, ua: "LeadDiJogja/1.0 (contact: panji)" });
+  try {
+    const j = JSON.parse(r.text);
+    return j.length === 1 ? { lat: parseFloat(j[0].lat), lon: parseFloat(j[0].lon) } : null;
+  } catch { return null; }
+}
+
 async function resolveMaps(input) {
   const rawInput = String(input || "").trim();
   if (!rawInput) return { ok: false, error: "Link kosong" };
@@ -272,6 +289,11 @@ async function resolveMaps(input) {
     try { name = decodeURIComponent(qm[1].replace(/\+/g, " ")).trim(); } catch {}
   }
 
+  // Link dari HP sering berisi "Nama, Jalan, Kecamatan, ..." di parameter q
+  let addr = "";
+  const parts = name.split(",").map(x => x.trim()).filter(Boolean);
+  if (parts.length > 1) { name = parts[0]; addr = parts.slice(1).join(", "); }
+
   let lat = null, lon = null;
   let cm = finalUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
   if (!cm) cm = finalUrl.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
@@ -281,6 +303,11 @@ async function resolveMaps(input) {
   if ((!lat || !lon) && html) {
     const hm = html.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || html.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
     if (hm) { lat = parseFloat(hm[1]); lon = parseFloat(hm[2]); }
+  }
+
+  if ((!lat || !lon) && name) {
+    const hit = await nominatimSearch(name);
+    if (hit) { lat = hit.lat; lon = hit.lon; }
   }
 
   const textPool = html + "\n" + finalUrl;
@@ -303,7 +330,7 @@ async function resolveMaps(input) {
   let fb = social.fb || "";
   let em = social.em || "";
   let type = "";
-  let l = shareAddr || "";
+  let l = shareAddr || addr;
   let web = website;
 
   if (web) {
@@ -346,7 +373,7 @@ async function resolveMaps(input) {
     n: name || "",
     t: type || "",
     l: l || (lat ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : ""),
-    r: rev.r || guessRegion(lat, lon) || "",
+    r: regionFromText(shareAddr || addr) || rev.r || guessRegion(lat, lon) || "",
     p, wc, wp,
     web: web || "",
     ig, fb, em,
