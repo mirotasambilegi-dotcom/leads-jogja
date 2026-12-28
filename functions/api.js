@@ -148,11 +148,16 @@ async function overpassQuery(ql) {
   ];
   for (const u of mirrors) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 10000);
+    const timer = setTimeout(() => ctrl.abort(), 25000);
     try {
       const r = await fetch(u, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json",
+          // Overpass menolak (406) permintaan tanpa identitas aplikasi
+          "User-Agent": "LeadDiJogja/1.0 (+https://leadsjogja-mirota.pages.dev)"
+        },
         body: "data=" + encodeURIComponent(ql),
         signal: ctrl.signal
       });
